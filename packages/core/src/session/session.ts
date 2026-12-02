@@ -242,14 +242,22 @@ export function createCallSession(opts: CallSessionOptions): CallSession {
   function showPartial(speaker: Speaker, text: string, id?: string) {
     if (!text.trim()) return
     const i = indexOf(inFlight[speaker])
-    if (i >= 0) all[i] = { ...all[i]!, text, tEnd: elapsed() }
+    let segment: TranscriptSegment
+    if (i >= 0) segment = all[i] = { ...all[i]!, text, tEnd: elapsed() }
     else {
       const t = elapsed()
-      const segment = { id: id ?? `${speaker}-${seq}`, speaker, text, isFinal: false, tStart: t, tEnd: t, seq: seq++ }
+      segment = { id: id ?? `${speaker}-${seq}`, speaker, text, isFinal: false, tStart: t, tEnd: t, seq: seq++ }
       inFlight[speaker] = segment.id
       all.push(segment)
     }
     publishSegments()
+    return segment
+  }
+
+  /** A prospect partial lets the cue engine start on a clear trigger before the sentence is final. */
+  function hearPartial(speaker: Speaker, text: string, id?: string) {
+    const segment = showPartial(speaker, text, id)
+    if (segment && speaker === 'prospect') cueEngine.ingest({ ...segment, tStart: toEngineTime(segment.tStart), tEnd: toEngineTime(segment.tEnd) })
   }
 
   /** Drops what the mic heard of the prospect's own voice, including any partial of it already shown. */
@@ -443,7 +451,7 @@ export function createCallSession(opts: CallSessionOptions): CallSession {
         }),
         stream.onPartial((text) => {
           if (isEcho(speaker, text, elapsed())) return
-          showPartial(speaker, text)
+          hearPartial(speaker, text)
           if (speaker === 'rep') practice?.hearPartial(text)
         }),
         stream.onFinal(({ text, ...timing }) => {
@@ -529,7 +537,7 @@ export function createCallSession(opts: CallSessionOptions): CallSession {
     if (practice) {
       cleanups.push(practice.onUtterance((u) => {
         echo.spoke(u.id, u.text, elapsed())
-        return u.isFinal ? finalize('prospect', u.text, u.interrupted ? { interrupted: true } : undefined) : showPartial('prospect', u.text, u.id)
+        return u.isFinal ? finalize('prospect', u.text, u.interrupted ? { interrupted: true } : undefined) : hearPartial('prospect', u.text, u.id)
       }))
       cleanups.push(practice.onError((err) => { if (isAuthError(err)) fail('llm-auth') }))
       cleanups.push(practice.onLatency((ms) => set({ replyLatency: series([...state.replyLatency.samples, ms].slice(-MAX_SAMPLES)) })))

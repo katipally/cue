@@ -65,12 +65,13 @@ export class FakeStt implements SttEngine {
 
 export class FakeCueEngine implements CueEngine {
   ingested: unknown[] = []
+  partials: unknown[] = []
   statuses: [number, CueStatus][] = []
   cueEm = emitter<Cue>()
   thinkEm = emitter<boolean>()
   coverage: ReturnType<CueEngine['meddpicc']> = {}
   disposed = false
-  ingest(seg: unknown) { this.ingested.push(seg) }
+  ingest(seg: unknown) { ((seg as { isFinal: boolean }).isFinal ? this.ingested : this.partials).push(seg) }
   onCue(cb: (c: Cue) => void) { return this.cueEm.on(cb) }
   onThinking(cb: (t: boolean) => void) { return this.thinkEm.on(cb) }
   setStatus(seq: number, s: CueStatus) { this.statuses.push([seq, s]) }

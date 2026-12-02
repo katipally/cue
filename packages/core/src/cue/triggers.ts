@@ -9,6 +9,11 @@ export interface DetectState { uncovered: string[]; finalCount: number; processA
 const TYPE_PRIORITY: Record<CueType, number> = { objection: 90, competitor: 80, product: 75, signal: 70, question: 60, process: 30 }
 export const priority = (t: Trigger) => Math.round(TYPE_PRIORITY[t.type] * t.score)
 
+const FAST_TYPES: ReadonlySet<CueType> = new Set(['objection', 'competitor', 'question', 'product'])
+const FAST_SCORE = 0.8
+/** Clear-cut moments worth acting on before the sentence is final, and ahead of the debounce. */
+export const isFast = (t: Trigger) => FAST_TYPES.has(t.type) && t.score >= FAST_SCORE
+
 const rx = (s: string) => new RegExp(s, 'i')
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const anyOf = (words: string[]) => (words.length ? new RegExp(`\\b(?:${words.map(escapeRe).join('|')})\\b`, 'i') : undefined)

@@ -14,11 +14,11 @@ export function seg(speaker: 'rep' | 'prospect', text: string, extra: Partial<In
 export const cueJson = (o: Partial<{ type: string; title: string; say: string; why: string; chunk: string; meddpicc: string[] }> = {}) =>
   JSON.stringify({
     type: o.type ?? 'objection',
-    source: { doc: 'pricing.md', chunk: o.chunk ?? 'pricing-1' },
-    title: o.title ?? 'Offer the pilot',
     say: o.say ?? 'Let us run a sixty day pilot so you see the savings first.',
-    why: o.why ?? 'Proof beats discounting.',
+    title: o.title ?? 'Offer the pilot',
+    source: { doc: 'pricing.md', chunk: o.chunk ?? 'pricing-1' },
     ...(o.meddpicc && { meddpicc: o.meddpicc }),
+    why: o.why ?? 'Proof beats discounting.',
   })
 
 const tinyPlaybook: PlaybookDoc[] = [

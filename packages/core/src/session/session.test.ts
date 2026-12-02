@@ -187,7 +187,7 @@ describe('errors', () => {
 })
 
 describe('transcript', () => {
-  it('merges partials into one segment, keeps seq monotonic, and ingests only finals', async () => {
+  it('merges partials into one segment, keeps seq monotonic, and sends the cue engine finals plus prospect partials', async () => {
     const { session, stt, engine } = setup()
     await session.start()
     const rep = stt.streams.rep!
@@ -199,6 +199,7 @@ describe('transcript', () => {
     expect(session.getState().partials).toEqual({ rep: 'we help dispatch teams', prospect: 'okay' })
     expect(session.getState().segments.map((s) => [s.id, s.seq, s.isFinal])).toEqual([['rep-0', 0, false], ['prospect-1', 1, false]])
     expect(engine.ingested).toHaveLength(0)
+    expect(engine.partials).toMatchObject([{ id: 'prospect-1', text: 'okay', isFinal: false }])
 
     rep.final('We help dispatch teams move faster.', 10, 2000)
     const [first, second] = session.getState().segments

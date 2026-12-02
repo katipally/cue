@@ -6,16 +6,17 @@ import { createCoverageTracker } from './meddpicc'
 import { buildSystemPrompt, buildUserPrompt } from './prompt'
 import { buildIndex, type Hit } from './retrieval'
 import { PartialJson } from './stream-json'
-import { buildTriggerConfig, detectTriggers, priority, type Trigger } from './triggers'
+import { buildTriggerConfig, detectTriggers, isFast, priority, type Trigger } from './triggers'
 
 const DEFAULTS: EngineConfig = {
   windowSize: 12,
   partialStableMs: 1200,
+  fastPartialMs: 600,
   debounceMs: 4000,
   minRequestGapMs: 2500,
   threshold: 0.5,
   pendingMaxAgeMs: 10_000,
-  maxTokens: 260,
+  maxTokens: 100,
   processAfter: 20,
   processEvery: 10,
   processQuietMs: 10_000,
@@ -24,18 +25,19 @@ const DEFAULTS: EngineConfig = {
 }
 const SKIP_PENALTY = 0.1
 const EXCERPT_CHARS = 160
+const PENDING_TITLE = 'Suggested reply'
 
 const maxWords = (n: number) => z.string().trim().min(1).transform((s) => s.split(/\s+/).slice(0, n).join(' '))
 const Draft = z.object({
   type: CueTypeSchema.optional().catch(undefined),
   source: z.object({ doc: z.string(), chunk: z.string() }).optional().catch(undefined),
-  title: maxWords(8),
+  title: maxWords(8).optional(),
   say: maxWords(32),
   why: z.string().trim().min(1).max(240).optional().catch(undefined),
   meddpicc: z.array(z.string()).optional().catch(undefined),
 })
 
-interface Run { ctrl: AbortController; priority: number; done: Promise<void>; emitted: boolean; onFirstToken: () => void }
+interface Run { ctrl: AbortController; priority: number; type: Trigger['type']; seg: IngestSegment; done: Promise<void>; emitted: boolean; onFirstToken: () => void }
 interface Pending { trigger: Trigger; arrivedAt: number; detectMs: number }
 
 export function createCueEngine(opts: CueEngineOptions): CueEngine {
@@ -50,11 +52,12 @@ export function createCueEngine(opts: CueEngineOptions): CueEngine {
   const cueSubs = new Set<(c: Cue) => void>()
   const thinkingSubs = new Set<(t: boolean) => void>()
   const cues = new Map<number, { cue: Cue; status: CueStatus }>()
-  const handled = new Map<string, Trigger['type']>()
+  const handled = new Map<string, number>()
   const skips: Partial<Record<Trigger['type'], number>> = {}
   let recent: TranscriptSegment[] = []
   let partial: IngestSegment | undefined
   let partialTimer: ReturnType<typeof setTimeout> | undefined
+  let armed: { id: string; type: Trigger['type'] } | undefined
   let drainTimer: ReturnType<typeof setTimeout> | undefined
   let inflight: Run | undefined
   let pending: Pending | undefined
@@ -79,23 +82,43 @@ export function createCueEngine(opts: CueEngineOptions): CueEngine {
     for (const cb of thinkingSubs) cb(v)
   }
 
+  function detect(seg: IngestSegment): { found: Trigger[]; top?: Trigger } {
+    const found = detectTriggers(seg, triggerCfg, { uncovered: tracker.uncovered(), finalCount, processAfter: cfg.processAfter }).filter(
+      (t) =>
+        t.score >= cfg.threshold + SKIP_PENALTY * (skips[t.type] ?? 0) &&
+        !(t.type === 'process' && (finalCount - lastProcessAt < cfg.processEvery || now() - lastEmitAt < cfg.processQuietMs)),
+    )
+    return { found, top: found.reduce<Trigger | undefined>((top, t) => (!top || priority(t) > priority(top) ? t : top), undefined) }
+  }
+
+  /** A final decides the fate of the cue started on its partial: it keeps running if the final still carries the trigger, otherwise it is dropped. */
+  function settleSpeculation(final: IngestSegment, found: Trigger[]): void {
+    const supports = (type: Trigger['type']) => found.some((t) => t.type === type)
+    if (inflight?.seg.id === final.id) {
+      if (supports(inflight.type)) inflight.seg = final
+      else if (!inflight.emitted) {
+        inflight.ctrl.abort()
+        handled.delete(final.id)
+      }
+    }
+    if (pending?.trigger.segment.id === final.id && !supports(pending.trigger.type)) {
+      pending = undefined
+      handled.delete(final.id)
+    }
+  }
+
   function evaluate(seg: IngestSegment): void {
     const t0 = performance.now()
-    const found = detectTriggers(seg, triggerCfg, { uncovered: tracker.uncovered(), finalCount, processAfter: cfg.processAfter })
-    let top: Trigger | undefined
-    for (const t of found) {
-      if (t.score < cfg.threshold + SKIP_PENALTY * (skips[t.type] ?? 0)) continue
-      if (t.type === 'process' && (finalCount - lastProcessAt < cfg.processEvery || now() - lastEmitAt < cfg.processQuietMs)) continue
-      if (!top || priority(t) > priority(top)) top = t
-    }
+    const { found, top } = detect(seg)
     const detectMs = performance.now() - t0
-    if (!top || handled.get(seg.id) === top.type) return
-    handled.set(seg.id, top.type)
+    if (seg.isFinal) settleSpeculation(seg, found)
+    if (!top || priority(top) <= (handled.get(seg.id) ?? 0)) return
+    handled.set(seg.id, priority(top))
     consider({ trigger: top, arrivedAt: now(), detectMs })
   }
 
-  const waitMs = (prio: number) =>
-    Math.max(0, prio > lastEmitPriority ? 0 : lastEmitAt + cfg.debounceMs - now(), lastStartAt + cfg.minRequestGapMs - now())
+  const waitMs = (t: Trigger) =>
+    isFast(t) ? 0 : Math.max(0, priority(t) > lastEmitPriority ? 0 : lastEmitAt + cfg.debounceMs - now(), lastStartAt + cfg.minRequestGapMs - now())
 
   function consider(p: Pending): void {
     const prio = priority(p.trigger)
@@ -115,7 +138,7 @@ export function createCueEngine(opts: CueEngineOptions): CueEngine {
       pending = undefined
       return
     }
-    const wait = waitMs(priority(p.trigger))
+    const wait = waitMs(p.trigger)
     if (wait > 0) drainTimer = setTimeout(drain, wait)
     else {
       pending = undefined
@@ -136,7 +159,7 @@ export function createCueEngine(opts: CueEngineOptions): CueEngine {
     }
     const firstTimer = setTimeout(expire('first token'), cfg.firstTokenTimeoutMs)
     const totalTimer = setTimeout(expire('complete cue'), cfg.totalTimeoutMs)
-    const run: Run = { ctrl, priority: priority(p.trigger), done: Promise.resolve(), emitted: false, onFirstToken: () => clearTimeout(firstTimer) }
+    const run: Run = { ctrl, priority: priority(p.trigger), type: p.trigger.type, seg: p.trigger.segment as IngestSegment, done: Promise.resolve(), emitted: false, onFirstToken: () => clearTimeout(firstTimer) }
     inflight = run
     setThinking(true)
     // Wait for the aborted run to unwind so two LLM calls are never open at once.
@@ -180,6 +203,13 @@ export function createCueEngine(opts: CueEngineOptions): CueEngine {
     const t0 = now()
     let firstToken: number | undefined
     let cue: Cue | undefined
+    let meta: Pick<Cue, 'seq' | 'trigger' | 'priority' | 'createdAt' | 'latency'>
+    let seen = 0
+
+    const compose = (d: z.output<typeof Draft>): Cue => {
+      const source = resolveSource(d.source, hits)
+      return { ...meta, type: d.type ?? t.type, title: d.title ?? PENDING_TITLE, say: d.say, why: d.why ?? `Detected ${t.type} cue`, ...(source && { source }) }
+    }
 
     for await (const delta of llm.stream(req)) {
       if (signal.aborted) return
@@ -187,55 +217,59 @@ export function createCueEngine(opts: CueEngineOptions): CueEngine {
       firstToken ??= now() - t0
       parser.push(delta)
       const f = parser.fields
-      if (cue || !('title' in f) || !('say' in f)) continue
+      const size = Object.keys(f).length
+      if (!('say' in f) || size === seen) continue
+      seen = size
+      if (!cue && seg.seq < latestEmittedSeq) return
       const draft = Draft.safeParse(f)
-      if (t.segment.seq < latestEmittedSeq) return
       if (!draft.success) {
+        if (cue) continue
         opts.onError?.(new ApiError('The model returned an unusable cue'))
         return
       }
-      const source = resolveSource(draft.data.source, hits)
-      cue = {
-        seq: ++cueSeq,
-        type: draft.data.type ?? t.type,
-        title: draft.data.title,
-        say: draft.data.say,
-        why: draft.data.why ?? `Detected ${t.type} cue`,
-        ...(source && { source }),
-        trigger: { segmentId: seg.id, text: seg.text },
-        priority: priority(t),
-        createdAt: now(),
-        latency: { vad: seg.vadMs, stt: seg.sttMs, trigger: detectMs, llmFirstToken: firstToken, total: Math.max(0, now() - seg.tEnd) },
+      if (!cue) {
+        const at = run.seg
+        meta = {
+          seq: ++cueSeq,
+          trigger: { segmentId: at.id, text: at.text },
+          priority: priority(t),
+          createdAt: now(),
+          latency: { vad: at.vadMs, stt: at.sttMs, trigger: detectMs, llmFirstToken: firstToken, total: Math.max(0, now() - at.tEnd) },
+        }
+        run.emitted = true
+        latestEmittedSeq = seg.seq
+        lastEmitAt = now()
+        lastEmitPriority = meta.priority
+        cue = compose(draft.data)
+        cues.set(cue.seq, { cue, status: 'open' })
+        emit(cue)
+        continue
       }
-      run.emitted = true
-      latestEmittedSeq = seg.seq
-      lastEmitAt = now()
-      lastEmitPriority = cue.priority
-      cues.set(cue.seq, { cue, status: 'open' })
+      const next = compose(draft.data)
+      if (JSON.stringify(next) === JSON.stringify(cue)) continue
+      cue = next
+      cues.get(cue.seq)!.cue = cue
       emit(cue)
     }
     if (!cue || signal.aborted) return
 
     const final = Draft.safeParse(parser.fields)
-    if (!final.success) {
-      opts.onError?.(new ApiError('The model returned an unusable cue'))
-      return
-    }
-    tracker.mark(final.data.meddpicc ?? [], seg)
-    if (final.data.why && final.data.why !== cue.why) {
-      cue = { ...cue, why: final.data.why }
-      cues.get(cue.seq)!.cue = cue
-      emit(cue)
-    }
+    if (final.success) tracker.mark(final.data.meddpicc ?? [], run.seg)
   }
 
   function schedulePartial(seg: IngestSegment): void {
     if (partial?.id === seg.id && partial.text === seg.text) return
-    clearTimeout(partialTimer)
+    const { top } = detect(seg)
+    const fast = top && isFast(top) ? top.type : undefined
+    const keepClock = fast !== undefined && armed?.id === seg.id && armed.type === fast
     partial = seg
+    if (keepClock) return
+    clearTimeout(partialTimer)
+    armed = fast && { id: seg.id, type: fast }
     partialTimer = setTimeout(() => {
+      armed = undefined
       if (!disposed && partial) evaluate(partial)
-    }, cfg.partialStableMs)
+    }, fast ? cfg.fastPartialMs : cfg.partialStableMs)
   }
 
   return {
@@ -245,6 +279,7 @@ export function createCueEngine(opts: CueEngineOptions): CueEngine {
       if (partial?.id === seg.id) {
         clearTimeout(partialTimer)
         partial = undefined
+        armed = undefined
       }
       recent = [...recent.filter((s) => s.id !== seg.id), seg].slice(-cfg.windowSize)
       finalCount++

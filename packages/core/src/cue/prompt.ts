@@ -20,13 +20,13 @@ export function buildSystemPrompt(methodology: Methodology, playbook: PlaybookDo
 
 Output rules:
 - Reply with exactly one JSON object. No prose, no code fences.
-- Keys in this order: type, source, title, say, why, meddpicc.
+- Keys in this order: type, say, title, source, meddpicc, why. Stay under 90 tokens.
 - type: objection|question|competitor|signal|product|process (best fit, usually the trigger type).
-- source: {"doc": <doc name>, "chunk": <chunk id>} of the playbook excerpt you relied on. Use {"doc":"","chunk":""} if none applies.
-- title: at most 6 words, starts with a verb.
 - say: at most 22 words. The exact words the rep can say next, first person, conversational.
-- why: at most 20 words. Why this works now.
+- title: at most 6 words, starts with a verb.
+- source: {"doc": <doc name>, "chunk": <chunk id>} of the playbook excerpt you relied on. Use {"doc":"","chunk":""} if none applies.
 - meddpicc: optional array of keys the prospect just gave new information on. Allowed keys: ${keys}.
+- why: at most 12 words. Why this works now.
 - Ground every fact in the excerpts. Never invent prices, features, customers, or numbers. If the excerpts do not cover it, say so and ask a clarifying question instead.
 - For a process trigger, say one natural discovery question for the named gap.
 - Methodology: ${methodology.toUpperCase()}.

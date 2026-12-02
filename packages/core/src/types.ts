@@ -33,6 +33,8 @@ export type IngestSegment = TranscriptSegment & { vadMs?: number; sttMs?: number
 export interface EngineConfig {
   windowSize: number
   partialStableMs: number
+  /** Stability window for a partial that already carries a clear objection, competitor or question. */
+  fastPartialMs: number
   debounceMs: number
   minRequestGapMs: number
   threshold: number

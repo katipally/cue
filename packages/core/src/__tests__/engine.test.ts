@@ -25,6 +25,9 @@ class ProbeLlm extends MockLlmClient {
 
 const PRICE = 'That is too expensive for us'
 const QUESTION = 'When can we get started on this?'
+const NEXT_STEPS = 'Let us plan the next steps'
+const CONTRACT = 'Send the contract over'
+const PROPOSAL = 'We need a proposal'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -45,18 +48,18 @@ describe('cue emission', () => {
     const { engine, cues } = setup(llm)
     engine.ingest(seg('prospect', PRICE, { vadMs: 30, sttMs: 200 }))
     await tick(2000)
-    expect(cues).toHaveLength(2)
+    expect(new Set(cues.map((x) => x.seq)).size).toBe(1)
     const c = cues[0]!
-    expect(c).toMatchObject({ seq: 1, type: 'objection', title: 'Offer the pilot', priority: 86, source: { doc: 'pricing.md', chunk: 'pricing-1' } })
+    expect(cues.at(-1)).toMatchObject({ seq: 1, type: 'objection', title: 'Offer the pilot', priority: 86, source: { doc: 'pricing.md', chunk: 'pricing-1' } })
     expect(c.trigger.text).toBe(PRICE)
     expect(c.latency).toMatchObject({ vad: 30, stt: 200, llmFirstToken: 100 })
     expect(c.latency.trigger).toBeGreaterThanOrEqual(0)
     expect(c.latency.trigger).toBeLessThan(5)
     expect(c.latency.total).toBeGreaterThan(100)
-    expect(c.source?.excerpt).toMatch(/pilot/)
+    expect(cues.at(-1)!.source?.excerpt).toMatch(/pilot/)
   })
 
-  it('emits as soon as title and say complete, then enriches why under the same seq', async () => {
+  it('emits as soon as say completes, then fills title and why under the same seq', async () => {
     const llm = new MockLlmClient(() => cueJson({ meddpicc: ['champion'] }), TIMING)
     const { engine, cues } = setup(llm)
     const stamps: number[] = []
@@ -64,12 +67,10 @@ describe('cue emission', () => {
     const t0 = Date.now()
     engine.ingest(seg('prospect', PRICE))
     await tick(5000)
-    const streamEnd = 100 + Math.ceil(cueJson({ meddpicc: ['champion'] }).length / 6) * 10
-    expect(cues).toHaveLength(2)
-    expect(cues[0]!.seq).toBe(cues[1]!.seq)
-    expect(cues[0]!.why).toBe('Detected objection cue')
-    expect(cues[1]!.why).toBe('Proof beats discounting.')
-    expect(stamps[0]! - t0).toBeLessThan(streamEnd - 100)
+    expect(new Set(cues.map((c) => c.seq)).size).toBe(1)
+    expect(cues[0]).toMatchObject({ title: 'Suggested reply', why: 'Detected objection cue' })
+    expect(cues.at(-1)).toMatchObject({ title: 'Offer the pilot', why: 'Proof beats discounting.' })
+    expect(stamps[0]! - t0).toBeLessThan(stamps.at(-1)! - t0 - 100)
   })
 
   it('drops invalid JSON and empty fields', async () => {
@@ -98,7 +99,7 @@ describe('cue emission', () => {
       const { engine, cues } = setup(llm)
       engine.ingest(seg('prospect', 'We looked at Acme and the pilot option'))
       await tick(2000)
-      return cues[0]!.source
+      return cues.at(-1)!.source
     }
     expect((await run('bc-1'))?.chunk).toBe('bc-1')
     expect((await run('nope'))?.chunk).toMatch(/pricing-1|bc-1/)
@@ -208,12 +209,12 @@ describe('thinking, errors, dispose', () => {
     engine.ingest(seg('prospect', PRICE))
     await tick(2000)
     expect(errors).toEqual([])
-    expect(cues[0]!.title).toBe('one two three four five six seven eight')
+    expect(cues.at(-1)!.title).toBe('one two three four five six seven eight')
     expect(cues[0]!.say.split(' ')).toHaveLength(32)
   })
 
   it('reports an unusable draft instead of dropping it silently', async () => {
-    const llm = new MockLlmClient(() => cueJson({ title: '   ' }), TIMING)
+    const llm = new MockLlmClient(() => cueJson({ say: '   ' }), TIMING)
     const { engine, cues, errors } = setup(llm)
     engine.ingest(seg('prospect', PRICE))
     await tick(2000)
@@ -246,9 +247,9 @@ describe('debounce and rate cap', () => {
   it('holds a same-priority trigger until 4 s after the last cue', async () => {
     const llm = new ProbeLlm(() => cueJson(), TIMING)
     const { engine, cues } = setup(llm)
-    engine.ingest(seg('prospect', PRICE))
+    engine.ingest(seg('prospect', NEXT_STEPS))
     await tick(1000)
-    engine.ingest(seg('prospect', 'Our budget is tight this year'))
+    engine.ingest(seg('prospect', CONTRACT))
     await tick(1000)
     expect(llm.calls).toHaveLength(1)
     await tick(5000)
@@ -260,9 +261,9 @@ describe('debounce and rate cap', () => {
   it('lets a higher-priority trigger through early, but never faster than one request per 2.5 s', async () => {
     const llm = new ProbeLlm(() => cueJson(), TIMING)
     const { engine, cues } = setup(llm)
-    engine.ingest(seg('prospect', QUESTION))
+    engine.ingest(seg('prospect', PROPOSAL))
     await tick(1000)
-    engine.ingest(seg('prospect', PRICE))
+    engine.ingest(seg('prospect', NEXT_STEPS))
     await tick(5000)
     expect(llm.starts).toHaveLength(2)
     expect(llm.starts[1]! - llm.starts[0]!).toBeGreaterThanOrEqual(2500)
@@ -270,12 +271,23 @@ describe('debounce and rate cap', () => {
     expect(second.createdAt - cues[0]!.createdAt).toBeLessThan(4000)
   })
 
+  it('starts a clear objection or question at once when idle, skipping the debounce and request gap', async () => {
+    const llm = new ProbeLlm(() => cueJson(), TIMING)
+    const { engine } = setup(llm)
+    engine.ingest(seg('prospect', NEXT_STEPS))
+    await tick(1000)
+    engine.ingest(seg('prospect', PRICE))
+    await tick(5)
+    expect(llm.starts).toHaveLength(2)
+    expect(llm.starts[1]! - llm.starts[0]!).toBeLessThan(2500)
+  })
+
   it('drops a pending trigger that waited past its max age', async () => {
     const llm = new ProbeLlm(() => cueJson(), TIMING)
     const { engine } = setup(llm, { config: { debounceMs: 60_000, pendingMaxAgeMs: 5000 } })
-    engine.ingest(seg('prospect', PRICE))
+    engine.ingest(seg('prospect', NEXT_STEPS))
     await tick(1000)
-    engine.ingest(seg('prospect', 'Our budget is tight this year'))
+    engine.ingest(seg('prospect', CONTRACT))
     await tick(30_000)
     expect(llm.calls).toHaveLength(1)
   })
@@ -292,7 +304,8 @@ describe('supersede and stale drop', () => {
     expect(llm.calls).toHaveLength(2)
     expect(llm.calls[0]!.signal!.aborted).toBe(true)
     expect(llm.maxActive).toBe(1)
-    expect([...new Set(cues.map((c) => c.title))]).toEqual(['Offer the pilot'])
+    expect(new Set(cues.map((c) => c.seq)).size).toBe(1)
+    expect(cues.at(-1)!.title).toBe('Offer the pilot')
     expect(thinking).toEqual([true, false])
   })
 
@@ -333,25 +346,49 @@ describe('supersede and stale drop', () => {
 describe('partial segments', () => {
   const partial = (id: string, text: string) => seg('prospect', text, { id, isFinal: false })
 
-  it('starts early once a partial has been stable for 1.2 s, and the final does not repeat it', async () => {
+  it('starts early once a weak partial has been stable for 1.2 s, and the final does not repeat it', async () => {
     const llm = new MockLlmClient(() => cueJson(), TIMING)
     const { engine } = setup(llm)
-    engine.ingest(partial('p1', 'That is too expensive'))
+    engine.ingest(partial('p1', NEXT_STEPS))
     await tick(1100)
     expect(llm.calls).toHaveLength(0)
     await tick(200)
+    expect(llm.calls).toHaveLength(1)
+    engine.ingest(seg('prospect', `${NEXT_STEPS} please`, { id: 'p1' }))
+    await tick(10_000)
+    expect(llm.calls).toHaveLength(1)
+  })
+
+  it('starts a clear objection after 0.6 s of stability, and the final does not repeat it', async () => {
+    const llm = new MockLlmClient(() => cueJson(), TIMING)
+    const { engine } = setup(llm)
+    engine.ingest(partial('p1', 'That is too expensive'))
+    await tick(550)
+    expect(llm.calls).toHaveLength(0)
+    await tick(100)
     expect(llm.calls).toHaveLength(1)
     engine.ingest(seg('prospect', 'That is too expensive for us', { id: 'p1' }))
     await tick(10_000)
     expect(llm.calls).toHaveLength(1)
   })
 
+  it('does not restart the fast clock while the partial keeps growing around the same trigger', async () => {
+    const llm = new MockLlmClient(() => cueJson(), TIMING)
+    const { engine } = setup(llm)
+    engine.ingest(partial('p1', 'That is too expensive'))
+    await tick(400)
+    engine.ingest(partial('p1', 'That is too expensive and honestly we'))
+    await tick(250)
+    expect(llm.calls).toHaveLength(1)
+    expect(llm.calls[0]!.messages[0]!.content).toContain('and honestly we')
+  })
+
   it('restarts the stability clock when the partial text changes', async () => {
     const llm = new MockLlmClient(() => cueJson(), TIMING)
     const { engine } = setup(llm)
-    engine.ingest(partial('p1', 'That is'))
+    engine.ingest(partial('p1', 'Let us plan'))
     await tick(1000)
-    engine.ingest(partial('p1', 'That is too expensive'))
+    engine.ingest(partial('p1', NEXT_STEPS))
     await tick(1000)
     expect(llm.calls).toHaveLength(0)
     await tick(300)
@@ -362,9 +399,9 @@ describe('partial segments', () => {
     const llm = new MockLlmClient(() => cueJson(), TIMING)
     const { engine } = setup(llm)
     engine.ingest(partial('p1', 'That is too expensive'))
-    await tick(1000)
+    await tick(400)
     engine.ingest(partial('p1', 'That is too expensive'))
-    await tick(300)
+    await tick(250)
     expect(llm.calls).toHaveLength(1)
   })
 
@@ -381,8 +418,32 @@ describe('partial segments', () => {
     const llm = new MockLlmClient(() => cueJson(), TIMING)
     const { engine } = setup(llm)
     engine.ingest(partial('p1', 'That is too expensive'))
-    await tick(1300)
+    await tick(700)
     expect(llm.calls[0]!.messages[0]!.content).toContain('Prospect: That is too expensive')
+  })
+
+  it('keeps the in-flight cue when the final still carries the trigger, and reports the final text', async () => {
+    const llm = new MockLlmClient(() => cueJson(), { firstTokenMs: 1000, tokenMs: 10 })
+    const { engine, cues } = setup(llm)
+    engine.ingest(partial('p1', 'That is too expensive'))
+    await tick(800)
+    engine.ingest(seg('prospect', 'That is too expensive for us', { id: 'p1' }))
+    await tick(5000)
+    expect(llm.calls).toHaveLength(1)
+    expect(llm.calls[0]!.signal!.aborted).toBe(false)
+    expect(cues[0]!.trigger.text).toBe('That is too expensive for us')
+  })
+
+  it('aborts the speculative cue when the final no longer carries the trigger', async () => {
+    const llm = new MockLlmClient(() => cueJson(), { firstTokenMs: 1000, tokenMs: 10 })
+    const { engine, cues, thinking } = setup(llm)
+    engine.ingest(partial('p1', 'That is too expensive'))
+    await tick(800)
+    engine.ingest(seg('prospect', 'That is too exciting', { id: 'p1' }))
+    await tick(5000)
+    expect(llm.calls[0]!.signal!.aborted).toBe(true)
+    expect(cues).toEqual([])
+    expect(thinking).toEqual([true, false])
   })
 })
 
