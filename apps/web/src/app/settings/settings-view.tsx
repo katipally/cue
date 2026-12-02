@@ -28,20 +28,22 @@ import { applyMotion } from "@/components/appearance-sync"
 import { DevicePicker } from "@/components/device-picker"
 import { KeyValueRow, RowGroup } from "@/components/key-value-row"
 import { ModelsCard } from "@/components/models-card"
+import { RequirementState } from "@/components/requirement"
 import { Segmented } from "@/components/segmented"
 import { useShareOptions } from "@/components/share-picker"
 import { formatBytes } from "@/lib/format"
 import { useModels } from "@/lib/models"
 import { PACE } from "@/lib/pace"
+import { useRequirements } from "@/lib/requirements"
 import { useServices } from "@/lib/services"
 import { useSettings } from "@/lib/use-settings"
 import { useStorageEstimate } from "@/lib/use-storage-estimate"
 import { wipeLocalData } from "@/lib/wipe-local-data"
 
 const TABS = [
-  { id: "speech", label: "Speech", note: "Models run on this device." },
+  { id: "speech", label: "Voice models", note: "Speech recognition and voice run on this device." },
   { id: "audio", label: "Audio", note: "Your microphone, and how Cue hears the other side of the call." },
-  { id: "key", label: "AI key", note: "Called directly from this browser." },
+  { id: "ai", label: "AI connection", note: "Your key is stored encrypted here and called directly from this browser." },
   { id: "privacy", label: "Privacy", note: "What stays here and what leaves." },
   { id: "appearance", label: "Appearance", note: "Theme, motion and how often cues appear." },
 ] as const
@@ -72,6 +74,7 @@ export function SettingsView() {
   const router = useRouter()
   const requested = useSearchParams().get("tab")
   const tab: TabId = TABS.some((t) => t.id === requested) ? (requested as TabId) : "speech"
+  const { status } = useRequirements()
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-fluid-6 px-fluid-6 py-fluid-8">
@@ -91,16 +94,34 @@ export function SettingsView() {
             <div className="flex flex-col gap-1">
               <h2 className="font-display text-xl font-semibold tracking-tight">{t.label}</h2>
               <p className="text-sm text-muted-foreground">{t.note}</p>
+              {t.id === "speech" && <RequirementState status={status.models} />}
+              {t.id === "ai" && <RequirementState status={status.ai} />}
             </div>
             {t.id === "speech" && <SpeechPanel />}
             {t.id === "audio" && <AudioPanel />}
-            {t.id === "key" && <AiConnectionForm />}
+            {t.id === "ai" && (
+              <>
+                <AiConnectionForm />
+                {status.ai.state === "done" && <BackLink />}
+              </>
+            )}
             {t.id === "privacy" && <PrivacyPanel />}
             {t.id === "appearance" && <AppearancePanel />}
           </TabsPanel>
         ))}
       </Tabs>
     </div>
+  )
+}
+
+/** Where the person came from, when it is a path in this app. */
+function BackLink() {
+  const from = useSearchParams().get("from")
+  if (!from) return null
+  return (
+    <Button className="self-start" render={<Link href={from.startsWith("/") && !from.startsWith("//") ? from : "/"} />}>
+      Back
+    </Button>
   )
 }
 

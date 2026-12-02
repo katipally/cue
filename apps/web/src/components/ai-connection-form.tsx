@@ -5,6 +5,7 @@ import { PROVIDER_IDS, type ProviderId } from "@cue/shared"
 import { Button, Input, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@cue/ui"
 import { Check, Lock } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
+import { announceKeyChange } from "@/lib/requirements"
 import { type ConnectionErrorReason, type ConnectionResult, useServices } from "@/lib/services"
 import { useSettings } from "@/lib/use-settings"
 import { KeyValueRow, RowGroup } from "./key-value-row"
@@ -80,6 +81,7 @@ export function AiConnectionForm() {
       }
       if (mine !== attempt.current) return
       setSaved({ provider, key })
+      announceKeyChange(store)
       setDraft("")
     }
     setPhase({ name: "done", result })
