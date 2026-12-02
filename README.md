@@ -105,7 +105,7 @@ Permissions-Policy: microphone=(self), display-capture=(self)
 COOP and COEP make the page cross-origin isolated, which WASM threads (`SharedArrayBuffer`) need. The CSP allows `connect-src` only to this origin, the three LLM APIs and Hugging Face (speech model downloads). `script-src` keeps `'unsafe-inline'` because the static export inlines Next's bootstrap scripts and their hashes change per build, and `'unsafe-eval'` because the Emscripten speech runtimes build call wrappers with `new Function`. Add any new network host to `connect-src` in both `_headers` and `vercel.json`.
 
 - Cloudflare Pages reads `apps/web/public/_headers`, which ships in the build.
-- Vercel reads `apps/web/vercel.json`.
+- Vercel reads `vercel.json` at the repo root, which also sets the install and build commands and the output directory.
 - `next dev` reads the same `_headers` file in `next.config.ts` and adds websocket access for hot reload.
 - `node scripts/serve-static.mjs` serves `apps/web/out` with the headers from its `_headers` file.
 
