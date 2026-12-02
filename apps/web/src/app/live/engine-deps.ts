@@ -84,7 +84,7 @@ export function useEngineDeps(mode: CallMode, initialBotId: string | null, model
           fraction[key] = f
           if (current) setProgress(wantTts ? (fraction.stt + fraction.tts) / 2 : fraction.stt)
         }
-        if (mode === "practice" && !installed.tts) setNotice("The practice voice is not installed, so the bot will reply in text only. Download models in Settings to hear it.")
+        if (mode === "practice" && !installed.tts) setNotice("The practice voice is not installed, so the bot will reply in text only. Install voice models in Settings to hear it.")
         const [stt, tts] = await Promise.all([
           services.loadStt(report("stt"), knowledge ?? undefined).then(() => services.stt(knowledge ?? undefined)),
           wantTts

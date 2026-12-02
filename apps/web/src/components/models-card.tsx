@@ -4,6 +4,7 @@ import { Button, Dialog, DialogClose, DialogDescription, DialogFooter, DialogHea
 import { Check } from "lucide-react"
 import { useState } from "react"
 import { type ModelItem, mb, useModels } from "@/lib/models"
+import { installPercent, REQUIREMENT } from "@/lib/requirements"
 import { useStorageEstimate } from "@/lib/use-storage-estimate"
 import { RowGroup } from "./key-value-row"
 
@@ -14,12 +15,12 @@ function ItemStatus({ item }: { item: ModelItem }) {
     return (
       <span className="inline-flex items-center gap-1.5">
         <Check aria-hidden className="size-4 text-success" />
-        Ready, {mb(item.storedBytes)}
+        Installed ({mb(item.storedBytes)})
       </span>
     )
   if (item.phase === "error") return <span className="text-danger-foreground">Failed</span>
   if (item.phase === "downloading") return <span>{mb(item.loadedBytes)} of {mb(item.bytes)}</span>
-  return <span>Not downloaded</span>
+  return <span>Not installed</span>
 }
 
 /** What a removal frees: one row, or everything when `label` is absent. */
@@ -68,7 +69,10 @@ export function ModelsCard() {
       <RowGroup>
         {items.map((item) => (
           <div key={item.label} className="flex flex-wrap items-center justify-between gap-x-fluid-3 gap-y-1 px-fluid-5 py-fluid-3">
-            <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{item.label}</span>
+            <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+              {item.label}
+              {item.optional && <span className="ml-fluid-2 text-sm font-normal text-muted-foreground">Optional</span>}
+            </span>
             <span className="flex shrink-0 items-center gap-fluid-2">
               <span className="font-mono text-sm text-muted-foreground tabular-nums">
                 <ItemStatus item={item} />
@@ -82,18 +86,18 @@ export function ModelsCard() {
           </div>
         ))}
       </RowGroup>
-      {working && <Progress value={phase === "verifying" ? 100 : Math.round((100 * loadedBytes) / totalBytes)} aria-label="Model download" />}
+      {working && <Progress value={installPercent({ phase, totalBytes, loadedBytes })} aria-label="Voice model install" />}
       <div className="flex flex-wrap items-center justify-between gap-fluid-3">
         <p className="text-sm text-muted-foreground text-pretty" aria-live="polite" role={phase === "error" ? "alert" : undefined}>
-          {phase === "ready" && <>All models ready, <span className="font-mono tabular-nums">{mb(storedBytes)}</span> on this device. They run offline.</>}
-          {phase === "missing" && <><span className="font-mono tabular-nums">{mb(totalBytes - loadedBytes)}</span> to download, once.</>}
+          {phase === "ready" && <>All voice models installed, <span className="font-mono tabular-nums">{mb(storedBytes)}</span> on this device. They run offline.</>}
+          {phase === "missing" && <><span className="font-mono tabular-nums">{mb(totalBytes - loadedBytes)}</span> to install, once. Voice and turn detection are optional.</>}
           {phase === "downloading" && (
             <span className="font-mono tabular-nums">
               {mb(loadedBytes)} of {mb(totalBytes)}
               {etaSeconds !== null && `, ${eta(etaSeconds)}`}
             </span>
           )}
-          {phase === "verifying" && "Checking the download."}
+          {phase === "verifying" && "Checking the install."}
           {phase === "error" && <span className="text-danger-foreground">{message}</span>}
         </p>
         <div className="flex flex-wrap items-center gap-fluid-2">
@@ -104,7 +108,7 @@ export function ModelsCard() {
           )}
           {phase !== "ready" && phase !== "checking" && (
             <Button loading={working} onClick={download}>
-              {phase === "error" ? "Retry" : "Download models"}
+              {phase === "error" ? "Retry" : REQUIREMENT.models.label}
             </Button>
           )}
         </div>

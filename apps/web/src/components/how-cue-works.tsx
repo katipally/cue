@@ -5,36 +5,25 @@ import { GraduationCap, MessagesSquare, Radio, X } from "lucide-react"
 import { useEffect, useState } from "react"
 
 const HIDDEN_KEY = "cue.guide.hidden"
-const WELCOME_KEY = "cue.guide.welcome"
 
-/** Setup calls this so the next home visit opens with the welcome. */
-export function flagWelcome() {
-  try {
-    localStorage.setItem(WELCOME_KEY, "1")
-  } catch {}
-}
-
-/** `open` is null until storage is read, so the server and first client render match. The welcome shows once and always opens the guide. */
+/** `open` is null until storage is read, so the server and first client render match. */
 export function useGuide() {
-  const [state, setState] = useState<{ open: boolean; welcome: boolean } | null>(null)
+  const [open, setOpenState] = useState<boolean | null>(null)
   useEffect(() => {
-    let welcome = false
     let hidden = false
     try {
-      welcome = localStorage.getItem(WELCOME_KEY) === "1"
-      localStorage.removeItem(WELCOME_KEY)
       hidden = localStorage.getItem(HIDDEN_KEY) === "1"
     } catch {}
-    setState({ open: welcome || !hidden, welcome })
+    setOpenState(!hidden)
   }, [])
-  const setOpen = (open: boolean) => {
-    setState((s) => s && { ...s, open })
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
     try {
-      if (open) localStorage.removeItem(HIDDEN_KEY)
+      if (next) localStorage.removeItem(HIDDEN_KEY)
       else localStorage.setItem(HIDDEN_KEY, "1")
     } catch {}
   }
-  return { loaded: state !== null, open: state?.open ?? false, welcome: state?.welcome ?? false, setOpen }
+  return { loaded: open !== null, open: open ?? false, setOpen }
 }
 
 export const MODES = [
@@ -61,12 +50,12 @@ export const MODES = [
   },
 ] as const
 
-export function HowCueWorks({ welcome, onHide }: { welcome: boolean; onHide: () => void }) {
+export function HowCueWorks({ onHide }: { onHide: () => void }) {
   return (
     <section aria-labelledby="how-title" className="flex flex-col gap-fluid-4 rounded-2xl border border-border bg-surface-sunken p-fluid-4">
       <div className="flex items-start gap-fluid-3">
         <h2 id="how-title" className="min-w-0 flex-1 font-display text-lg font-semibold leading-snug text-balance">
-          {welcome ? "You're all set. Pick how you want to use Cue." : "How Cue works"}
+          How Cue works
         </h2>
         <Button variant="ghost" size="icon-sm" aria-label="Hide how Cue works" onClick={onHide}>
           <X />

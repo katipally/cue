@@ -19,6 +19,8 @@ export interface ModelFile {
 
 export interface ModelItem {
   label: string
+  /** A call runs without it: voice falls back to text, turn detection to silence. */
+  optional: boolean
   bytes: number
   loadedBytes: number
   /** Bytes of this row's files in the cache right now. */
@@ -120,6 +122,7 @@ export function createModelManager(services: Services) {
       const status = (s: FileStatus) => group.some((f) => f.status === s)
       return {
         label,
+        optional: group.every((f) => f.file.engine !== "stt"),
         bytes: group.reduce((n, f) => n + f.file.bytes, 0),
         loadedBytes: group.reduce((n, f) => n + f.loadedBytes, 0),
         storedBytes: group.reduce((n, f) => n + (f.status === "ready" ? f.file.bytes : 0), 0),

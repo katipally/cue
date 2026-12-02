@@ -28,7 +28,7 @@ Features:
 - Practice voices: each bot has its own voice, chosen with a Preview button in the bot editor. The voice downloads on first use.
 - Turn pace: Patient, Balanced or Quick sets how long the prospect waits after you pause. A small Smart-Turn model (optional download) catches finished thoughts. A prospect line you cut off shows a trailing "…" in the transcript and in post-call moments.
 - Speech model: Whisper in a web worker (small.en on WebGPU, base.en on WASM), with RNNoise denoising the microphone first.
-- Install all: Settings, Speech downloads every missing model in one click, speech to text first.
+- Install voice models: the home screen or Settings > Voice models installs every missing model in one click, speech to text first.
 - Knowledge lives in bots. The built-in Live copilot bot (Real call on the home screen, menu > Edit) holds the docs, methodology (MEDDPICC, BANT, SPICED or custom) and competitor names the silent cue engine uses. Practice bots carry their own.
 - Mic picker: choose the microphone in Settings, Audio, or from the call panel, which also shows the active mic.
 - In-call sharing: add or swap the prospect channel mid-call with Tab, Screen or Window.
@@ -37,7 +37,7 @@ Features:
 ## Layout
 
 ```
-apps/web          Next.js 16 static export: / (new call setup, Theo preselected; /live is the same screen and takes ?mode= and ?bot=), /setup, /post?id=, /history, /settings, /diagnostics (linked from Settings > Speech)
+apps/web          Next.js 16 static export: / (new call setup, Theo preselected; /live is the same screen and takes ?mode= and ?bot=), /post?id=, /history, /settings, /diagnostics (linked from Settings > Voice models)
 packages/shared   zod schemas and inferred types, the single source of truth
 packages/core     interfaces for audio, STT, TTS, cue engine, LLM client, store
 packages/ui       tokens, Tailwind v4 theme, Base UI primitives, WebGPU orb with CSS fallback
@@ -53,9 +53,9 @@ pnpm install
 pnpm dev                                 # http://localhost:3000, opens the New call screen
 ```
 
-Open Settings, Speech to download the models (or click Install all), pick a turn pace, and choose your microphone under Audio.
+Install the voice models from the home screen or Settings > Voice models, pick a turn pace, and choose your microphone under Audio.
 
-Add your API key in the app: open `/setup?step=2` (Connect your AI) or Settings > AI key at `/settings`. Pick Anthropic, OpenAI or Groq, paste the key, then click Test connection. The key is encrypted and saved only after the test passes.
+Add your API key in the app: open Settings > AI connection at `/settings?tab=ai` (the home screen links there). Pick Anthropic, OpenAI or Groq, paste the key, then click Test connection. The key is encrypted and saved only after the test passes.
 
 `pnpm dev` sends the COOP and COEP headers from `apps/web/public/_headers`, so `crossOriginIsolated` is true there (Chrome, Edge, Firefox).
 

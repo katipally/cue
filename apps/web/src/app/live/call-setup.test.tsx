@@ -1,12 +1,14 @@
 import type { Bot } from "@cue/shared"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { CallSetup } from "./call-setup"
 import type { Prep } from "./engine-deps"
 
 vi.mock("@/components/device-picker", () => ({ DevicePicker: () => <div>Mic picker</div> }))
 vi.mock("@/components/share-picker", () => ({ SharePicker: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button> }))
+const ai = vi.hoisted(() => ({ loaded: true, connected: true, provider: "anthropic", model: "claude-sonnet" }))
+vi.mock("@/lib/requirements", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/requirements")>()), useAiConnection: () => ai }))
 vi.mock("@/lib/use-settings", () => ({ useSettings: () => ({ settings: { turnPace: "balanced" }, update: vi.fn() }) }))
 
 const bot = (id: string, name: string, role: Bot["role"] = "buyer"): Bot => ({ id, name, role, description: "", instructions: "x", voice: "Preston", docs: [{ id: "d", name: "pricing.pdf", size: 1, chunks: [] }], builtIn: true, createdAt: 0 }) as unknown as Bot
@@ -16,7 +18,9 @@ const coach = bot("cue-coach", "Theo", "coach")
 const prepFor = (patch: Partial<Prep> = {}) =>
   ({ stage: "ready", progress: 1, notice: null, bot: coach, tab: "off", noAudioSurface: "browser", shareTab: vi.fn(), dropTab: vi.fn(), retry: vi.fn(), ...patch }) as unknown as Prep
 
-const modelsFor = (phase: string, patch = {}) => ({ phase, callReady: phase === "ready", items: [], totalBytes: 100_000_000, loadedBytes: 0, etaSeconds: null, message: "", download: vi.fn(), ...patch }) as never
+const modelsFor = (phase: string, patch = {}) => ({ phase, callReady: phase === "ready", items: [], totalBytes: 100_000_000, loadedBytes: 0, storedBytes: 100_000_000, etaSeconds: null, message: "", download: vi.fn(), ...patch }) as never
+
+beforeEach(() => Object.assign(ai, { loaded: true, connected: true }))
 
 const setup = (props: { mode?: "live" | "practice"; prep?: Prep; models?: ReturnType<typeof modelsFor> } = {}) => {
   const onStart = vi.fn()
@@ -55,7 +59,7 @@ describe("CallSetup readiness gating", () => {
     const models = modelsFor("missing")
     setup({ models })
     expect(start().disabled).toBe(true)
-    await userEvent.click(screen.getByRole("button", { name: "Download models" }))
+    await userEvent.click(screen.getByRole("button", { name: "Download" }))
     expect((models as unknown as { download: () => void }).download).toHaveBeenCalled()
   })
 
@@ -64,10 +68,11 @@ describe("CallSetup readiness gating", () => {
     expect(start().disabled).toBe(true)
   })
 
-  it("points to Add key and holds Start when the key is missing", () => {
+  it("sends Connect to Settings, remembers the call and holds Start when the key is missing", () => {
+    Object.assign(ai, { connected: false })
     setup({ prep: prepFor({ stage: "needs-key" }) })
     expect(start().disabled).toBe(true)
-    expect(screen.getByRole("link", { name: "Add key" }).getAttribute("href")).toBe("/setup?step=2")
+    expect(screen.getByRole("link", { name: "Connect in Settings" }).getAttribute("href")).toBe("/settings?tab=ai&from=%2Flive%3Fmode%3Dpractice%26bot%3Dcue-coach")
   })
 
   it("holds Start while the tab picker is open", () => {
@@ -83,6 +88,54 @@ describe("CallSetup readiness gating", () => {
   it("needs a bot in practice", () => {
     setup({ prep: prepFor({ bot: undefined }) })
     expect(start().disabled).toBe(true)
+  })
+})
+
+describe("CallSetup missing states", () => {
+  const rows = () => screen.getAllByText(/^(Install voice models|Connect your AI)$/).map((e) => e.textContent)
+  const reason = () => screen.queryByText(/^Still needed:/)?.textContent
+
+  it("shows two distinct rows with their own status when both are done", () => {
+    setup()
+    expect(rows()).toEqual(["Install voice models", "Connect your AI"])
+    expect(screen.getByText("Installed (100 MB)")).toBeTruthy()
+    expect(screen.getByText("Connected (Anthropic, claude-sonnet)")).toBeTruthy()
+    expect(reason()).toBeUndefined()
+  })
+
+  it("names only the models when only they are missing", () => {
+    setup({ models: modelsFor("missing") })
+    expect(screen.getByText("Not installed")).toBeTruthy()
+    expect(reason()).toBe("Still needed: Install voice models.")
+    expect(screen.queryByRole("link", { name: "Connect in Settings" })).toBeNull()
+  })
+
+  it("names only the AI when only it is missing", () => {
+    Object.assign(ai, { connected: false })
+    setup()
+    expect(screen.getByText("Not connected")).toBeTruthy()
+    expect(reason()).toBe("Still needed: Connect your AI.")
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull()
+  })
+
+  it("names both when neither is done", () => {
+    Object.assign(ai, { connected: false })
+    setup({ models: modelsFor("missing") })
+    expect(reason()).toBe("Still needed: Install voice models and Connect your AI.")
+    expect(start().disabled).toBe(true)
+  })
+
+  it("shows install progress as a percent and still lists the models as needed", () => {
+    setup({ models: modelsFor("downloading", { loadedBytes: 40_000_000 }) })
+    expect(screen.getByText("Installing 40%")).toBeTruthy()
+    expect(reason()).toBe("Still needed: Install voice models.")
+  })
+
+  it("does not claim the AI is missing while it is still being checked", () => {
+    Object.assign(ai, { loaded: false, connected: false })
+    setup()
+    expect(screen.getByText("Checking")).toBeTruthy()
+    expect(reason()).toBeUndefined()
   })
 })
 

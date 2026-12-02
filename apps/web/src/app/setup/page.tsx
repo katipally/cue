@@ -1,13 +1,11 @@
-import type { Metadata } from "next"
-import { Suspense } from "react"
-import { SetupFlow } from "./setup-flow"
+"use client"
 
-export const metadata: Metadata = { title: "Set up" }
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 
-export default function SetupPage() {
-  return (
-    <Suspense>
-      <SetupFlow />
-    </Suspense>
-  )
+/** Setup now lives on the home screen. Old links land there. */
+export default function SetupRedirect() {
+  const router = useRouter()
+  useEffect(() => router.replace("/"), [router])
+  return null
 }

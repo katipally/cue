@@ -2,14 +2,16 @@
 
 import type { CallMode } from "@cue/shared"
 import { Button, Progress } from "@cue/ui"
-import { Check, KeyRound, Radio, TriangleAlert } from "lucide-react"
+import { Check, Radio, TriangleAlert } from "lucide-react"
 import Link from "next/link"
 import { DevicePicker } from "@/components/device-picker"
 import { KeyValueRow, RowGroup } from "@/components/key-value-row"
+import { RequirementLabel, RequirementState } from "@/components/requirement"
 import { Segmented } from "@/components/segmented"
 import { SharePicker } from "@/components/share-picker"
 import { mb, type useModels } from "@/lib/models"
 import { PACE } from "@/lib/pace"
+import { type AiConnection, aiStatus, connectHref, installPercent, modelsStatus, REQUIREMENT, useAiConnection } from "@/lib/requirements"
 import { useSettings } from "@/lib/use-settings"
 import type { Prep } from "./engine-deps"
 import { SessionError } from "./session-error"
@@ -80,46 +82,31 @@ function TabShare({ prep }: { prep: Prep }) {
 
 type Models = ReturnType<typeof useModels>
 
-function Status({ ok, children }: { ok?: boolean; children: React.ReactNode }) {
-  return (
-    <span role="status" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-      {ok && <Check aria-hidden className="size-4 text-success" />}
-      {children}
-    </span>
-  )
-}
-
-function Readiness({ prep, models }: { prep: Prep; models: Models }) {
+function Readiness({ mode, prep, models, ai }: { mode: CallMode; prep: Prep; models: Models; ai: AiConnection }) {
   const working = models.phase === "downloading" || models.phase === "verifying"
-  const modelsReady = models.callReady
-  const percent = Math.round(prep.progress * 100)
+  const status = modelsStatus(models)
+  const loadingEngine = models.callReady && prep.stage === "loading"
+  const from = `/live?mode=${mode}${prep.bot ? `&bot=${encodeURIComponent(prep.bot.id)}` : ""}`
   return (
     <>
       <KeyValueRow
-        label="Speech models"
-        description={models.phase === "error" ? models.message : models.phase === "missing" ? `${mb(models.totalBytes - models.loadedBytes)} to download, once. They then run on this device.` : undefined}
-        footer={(working || (modelsReady && prep.stage === "loading")) && <Progress value={working ? Math.round((100 * models.loadedBytes) / models.totalBytes) : percent} aria-label="Speech models" />}
+        label={<RequirementLabel id="models" />}
+        description={models.phase === "error" ? models.message : models.phase === "missing" ? `${mb(models.totalBytes - models.loadedBytes)} to install, once. They then run on this device.` : loadingEngine ? "Loading on this device." : undefined}
+        footer={(working || loadingEngine) && <Progress value={working ? installPercent(models) : Math.round(prep.progress * 100)} aria-label="Voice models" />}
       >
-        {modelsReady ? (
-          prep.stage === "loading" ? <Status>Loading</Status> : <Status ok>Ready</Status>
-        ) : models.phase === "checking" ? (
-          <Status>Checking</Status>
-        ) : (
-          <Button loading={working} onClick={models.download}>
-            {models.phase === "error" ? "Retry" : "Download models"}
+        <RequirementState status={status} />
+        {status.state === "todo" && (
+          <Button onClick={models.download}>
+            {models.phase === "error" ? "Retry" : "Download"}
           </Button>
         )}
       </KeyValueRow>
-      <KeyValueRow label="AI key" description={prep.stage === "needs-key" ? "Cue needs a key to write cues. It stays on this device." : undefined}>
-        {prep.stage === "needs-key" ? (
-          <Button variant="outline" render={<Link href="/setup?step=2" />}>
-            <KeyRound />
-            Add key
+      <KeyValueRow label={<RequirementLabel id="ai" />} description={ai.loaded && !ai.connected ? "Cue needs a key to write cues. It stays encrypted on this device." : undefined}>
+        <RequirementState status={aiStatus(ai)} />
+        {ai.loaded && !ai.connected && (
+          <Button variant="outline" render={<Link href={connectHref(from)} />}>
+            Connect in Settings
           </Button>
-        ) : modelsReady && prep.stage === "ready" ? (
-          <Status ok>Ready</Status>
-        ) : (
-          <Status>Checked once models load</Status>
         )}
       </KeyValueRow>
     </>
@@ -131,7 +118,9 @@ export function CallSetup({ mode, prep, models, onStart }: { mode: CallMode; pre
   const { settings, update } = useSettings()
   const { stage, notice, tab } = prep
   const pace = settings?.turnPace ?? "balanced"
-  const ready = models.callReady && stage === "ready" && tab !== "asking" && (mode === "live" || !!prep.bot)
+  const ai = useAiConnection()
+  const missing = [!models.callReady && REQUIREMENT.models.label, ai.loaded && !ai.connected && REQUIREMENT.ai.label].filter(Boolean)
+  const ready = models.callReady && ai.connected && stage === "ready" && tab !== "asking" && (mode === "live" || !!prep.bot)
 
   if (stage === "failed") return <SessionError code="stt-load-failed" onRetry={prep.retry} />
   if (tab === "no-audio")
@@ -169,7 +158,7 @@ export function CallSetup({ mode, prep, models, onStart }: { mode: CallMode; pre
             <Segmented label="Turn pace" value={pace} options={PACE} onChange={(turnPace) => update({ turnPace })} />
           </KeyValueRow>
         )}
-        <Readiness prep={prep} models={models} />
+        <Readiness mode={mode} prep={prep} models={models} ai={ai} />
       </RowGroup>
 
       {notice && (
@@ -184,7 +173,8 @@ export function CallSetup({ mode, prep, models, onStart }: { mode: CallMode; pre
 
       {mode === "live" && prep.bot && !prep.bot.docs.length && <DocsNotice botId={prep.bot.id} />}
 
-      <div className="sticky bottom-0 z-10 flex justify-end border-t border-border bg-background/90 py-fluid-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-x-fluid-4 gap-y-fluid-2 border-t border-border bg-background/90 py-fluid-3 backdrop-blur">
+        {missing.length > 0 && <p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground text-pretty">Still needed: {missing.join(" and ")}.</p>}
         <Button size="lg" disabled={!ready} onClick={onStart}>
           Start call
         </Button>

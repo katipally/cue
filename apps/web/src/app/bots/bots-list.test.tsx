@@ -2,9 +2,9 @@ import { BUILT_IN_BOTS } from "@cue/core"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { flagWelcome } from "@/components/how-cue-works"
 import { BotsList } from "./bots-list"
 
+vi.mock("@/components/get-ready", () => ({ GetReady: () => null }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("@/lib/use-bots", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/use-bots")>()),
@@ -51,15 +51,5 @@ describe("BotsList home", () => {
     render(<BotsList />)
     expect(await screen.findByRole("button", { name: "How it works" })).toBeTruthy()
     expect(screen.queryByRole("region", { name: "How Cue works" })).toBeNull()
-  })
-
-  it("greets once after setup, even if the guide was hidden", async () => {
-    localStorage.setItem("cue.guide.hidden", "1")
-    flagWelcome()
-    const first = render(<BotsList />)
-    expect(await screen.findByRole("heading", { name: "You're all set. Pick how you want to use Cue." })).toBeTruthy()
-    first.unmount()
-    render(<BotsList />)
-    expect(await screen.findByRole("button", { name: "How it works" })).toBeTruthy()
   })
 })

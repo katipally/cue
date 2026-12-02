@@ -78,7 +78,7 @@ export function VoicePicker({ value, onChange, sample, label }: { value: string;
           {phase === "playing" ? "Stop" : "Preview"}
         </Button>
       </div>
-      {!installed.tts && <p className="text-sm text-muted-foreground">Download models in Settings to preview voices.</p>}
+      {!installed.tts && <p className="text-sm text-muted-foreground">Install voice models in Settings to preview voices.</p>}
       {note && <p className="text-sm text-muted-foreground">{note}</p>}
     </div>
   )

@@ -1,6 +1,6 @@
 import type { Services } from "./services"
 
-export const FIRST_RUN_ROUTE = "/setup"
+export const FIRST_RUN_ROUTE = "/"
 
 /** The browser APIs a wipe touches, so a test can stand in for them. */
 export interface WipeEnv {
