@@ -60,7 +60,7 @@ export const LIVE_COPILOT: Bot = {
   createdAt: 0,
 }
 
-/** Built-in bots live in code with no documents. A store attaches the sample product brief when it hands them out. The first is the default. The copilot is the one a user edits: its stored version replaces this one. */
+/** Built-in bots live in code with no documents. A store attaches the sample product brief when it hands them out. The first is the default. The copilot is the one a user edits: its stored version replaces the default, which carries the same brief. */
 export const BUILT_IN_BOTS: readonly Bot[] = [
   coach(
     DEFAULT_BOT_ID,
@@ -122,6 +122,6 @@ export const BUILT_IN_BOTS: readonly Bot[] = [
 
 export const isBuiltInBot = (id: string) => BUILT_IN_BOTS.some((b) => b.id === id)
 
-/** The built-in list as handed out: the sample brief on every practice bot, and the copilot as the user last saved it. */
-export const builtInBots = (sampleDocs: PlaybookDoc[], copilot: Bot = LIVE_COPILOT): Bot[] =>
-  BUILT_IN_BOTS.map((b) => (b.id === LIVE_COPILOT_ID ? copilot : { ...b, docs: sampleDocs }))
+/** The built-in list as handed out: the sample brief on every bot, except a copilot the user saved, which keeps its own knowledge. */
+export const builtInBots = (sampleDocs: PlaybookDoc[], copilot?: Bot): Bot[] =>
+  BUILT_IN_BOTS.map((b) => (b.id === LIVE_COPILOT_ID && copilot ? copilot : { ...b, docs: sampleDocs }))

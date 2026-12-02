@@ -152,9 +152,12 @@ describe("CallSetup guidance", () => {
     expect(start().disabled).toBe(false)
   })
 
-  it("skips the docs notice once the copilot has docs", () => {
+  it("names the docs in use and links to edit them once the copilot has docs", () => {
     setup({ mode: "live", prep: prepFor({ bot: { ...copilot, docs: coach.docs } }) })
     expect(screen.queryByText("Add your product docs so cues can cite them.")).toBeNull()
+    expect(screen.getByText("Using: pricing.pdf")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/bots/edit?id=live-copilot")
+    expect(screen.queryByRole("link", { name: "Try a practice call instead" })).toBeNull()
   })
 
   it("says what a coach and a buyer will do", () => {

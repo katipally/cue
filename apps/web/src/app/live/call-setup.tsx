@@ -47,16 +47,28 @@ function Intro({ mode, bot }: { mode: CallMode; bot?: Prep["bot"] }) {
   return text ? <p className="text-sm text-muted-foreground text-pretty">{text}</p> : null
 }
 
-function DocsNotice({ botId }: { botId: string }) {
+function DocsNotice({ bot }: { bot: NonNullable<Prep["bot"]> }) {
+  const editHref = `/bots/edit?id=${bot.id}`
   return (
     <div className="flex flex-wrap items-center gap-fluid-3 rounded-xl border border-border bg-surface-sunken p-fluid-3 text-sm">
-      <p className="min-w-0 flex-1 basis-60 text-pretty">Add your product docs so cues can cite them.</p>
-      <Button size="sm" variant="outline" render={<Link href={`/bots/edit?id=${botId}`} />}>
-        Edit docs
-      </Button>
-      <Button size="sm" variant="ghost" render={<Link href="/live?mode=practice&bot=cue-coach" />}>
-        Try a practice call instead
-      </Button>
+      {bot.docs.length ? (
+        <>
+          <p className="min-w-0 flex-1 basis-60 break-words text-pretty">Using: {bot.docs.map((d) => d.name).join(", ")}</p>
+          <Button size="sm" variant="outline" render={<Link href={editHref} />}>
+            Edit
+          </Button>
+        </>
+      ) : (
+        <>
+          <p className="min-w-0 flex-1 basis-60 text-pretty">Add your product docs so cues can cite them.</p>
+          <Button size="sm" variant="outline" render={<Link href={editHref} />}>
+            Edit docs
+          </Button>
+          <Button size="sm" variant="ghost" render={<Link href="/live?mode=practice&bot=cue-coach" />}>
+            Try a practice call instead
+          </Button>
+        </>
+      )}
     </div>
   )
 }
@@ -171,7 +183,7 @@ export function CallSetup({ mode, prep, models, onStart }: { mode: CallMode; pre
         </div>
       )}
 
-      {mode === "live" && prep.bot && !prep.bot.docs.length && <DocsNotice botId={prep.bot.id} />}
+      {mode === "live" && prep.bot && <DocsNotice bot={prep.bot} />}
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-x-fluid-4 gap-y-fluid-2 border-t border-border bg-background/90 py-fluid-3 backdrop-blur">
         {missing.length > 0 && <p className="min-w-0 flex-1 basis-60 text-sm text-muted-foreground text-pretty">Still needed: {missing.join(" and ")}.</p>}

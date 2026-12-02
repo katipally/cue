@@ -35,7 +35,7 @@ describe('built-in bots', () => {
     const first = createStore(dbName, { loadSampleDoc: async () => (calls++, fail ? Promise.reject(new Error('offline')) : doc) })
     expect((await first.getBot(DEFAULT_BOT_ID))?.docs).toEqual([])
     fail = false
-    expect((await first.listBots()).filter((b) => b.builtIn).map((b) => b.docs)).toEqual(BUILT_IN_BOTS.map((b) => (b.id === LIVE_COPILOT_ID ? [] : [doc])))
+    expect((await first.listBots()).filter((b) => b.builtIn).map((b) => b.docs)).toEqual(BUILT_IN_BOTS.map(() => [doc]))
     expect((await first.getBot('buyer-curious-cfo'))?.docs).toEqual([doc])
     expect(calls).toBe(2)
 
@@ -63,6 +63,18 @@ describe('live copilot', () => {
     expect(saved).toMatchObject({ name: 'Live copilot', role: 'copilot', builtIn: true, docs: [doc], methodology: 'bant', competitors: ['Gong'] })
     expect((await store.listBots()).filter((b) => b.id === LIVE_COPILOT_ID)).toHaveLength(1)
     await expect(store.deleteBot(LIVE_COPILOT_ID)).rejects.toThrow(/built-in/i)
+  })
+})
+
+describe('live copilot default knowledge', () => {
+  const doc = { id: 'sample', name: 'brief.pdf', kind: 'product' as const, size: 9, chunks: [{ id: 'sample:0', text: 'The brief.' }] }
+
+  it('starts with the sample brief and MEDDPICC, and a saved copy replaces it even when emptied', async () => {
+    const s = createStore(dbName, { loadSampleDoc: async () => doc })
+    expect(await s.getBot(LIVE_COPILOT_ID)).toMatchObject({ docs: [doc], methodology: 'meddpicc', competitors: [] })
+    await s.saveBot({ ...(await s.getBot(LIVE_COPILOT_ID))!, docs: [] })
+    expect((await s.getBot(LIVE_COPILOT_ID))?.docs).toEqual([])
+    expect((await s.getBot(DEFAULT_BOT_ID))?.docs).toEqual([doc])
   })
 })
 
