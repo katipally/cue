@@ -127,7 +127,7 @@ export function PostContent() {
   const { summary, followUp, crm } = record
   const hasContent = coach ? !!record.learning : !!summary
   const busy = debrief.state.phase === "busy"
-  const status = <DebriefStatus {...debrief} coach={coach} botName={bot?.name} hasContent={hasContent} silent={record.segments.length === 0} />
+  const status = <DebriefStatus {...debrief} coach={coach} botName={bot?.name} hasContent={hasContent} silent={record.segments.length === 0} from={`/post?id=${encodeURIComponent(record.id)}`} />
   const toggleStep = (index: number) =>
     summary && update({ ...record, summary: { ...summary, nextSteps: summary.nextSteps.map((n, i) => (i === index ? { ...n, done: !n.done } : n)) } })
   const toggleField = (index: number) =>
@@ -228,7 +228,7 @@ export function PostContent() {
               </dl>
             </section>
             <section aria-label="Quick actions" className="flex flex-col gap-fluid-2">
-              {record.mode === "practice" ? <Button render={<Link href={practiceHref} />}>Practice again</Button> : <Button render={<Link href="/setup" />}>Start follow-up call</Button>}
+              {record.mode === "practice" ? <Button render={<Link href={practiceHref} />}>Practice again</Button> : <Button render={<Link href="/live?mode=live" />}>Start follow-up call</Button>}
               <Button variant="outline" onClick={() => copy(toMarkdown(named))}>
                 {copied ? "Copied" : "Copy all"}
               </Button>

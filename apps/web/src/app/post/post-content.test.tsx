@@ -74,7 +74,7 @@ describe("PostContent", () => {
 
   it("lets a live call start a follow-up and reports cue latency", async () => {
     setup([{ ...DEBRIEFED_CALL, mode: "live" }])
-    expect((await screen.findByRole("link", { name: "Start follow-up call" })).getAttribute("href")).toBe("/setup")
+    expect((await screen.findByRole("link", { name: "Start follow-up call" })).getAttribute("href")).toBe("/live?mode=live")
     expect(screen.getByText("Cue latency (p50)")).toBeTruthy()
   })
 
@@ -175,7 +175,7 @@ describe("PostContent", () => {
       const alert = await screen.findByRole("alert")
       expect(alert.textContent).toMatch(message)
       expect(!!within(alert).queryByRole("link", { name: "Open settings" })).toBe(settings)
-      if (settings) expect(within(alert).getByRole("link", { name: "Open settings" }).getAttribute("href")).toBe("/settings")
+      if (settings) expect(within(alert).getByRole("link", { name: "Open settings" }).getAttribute("href")).toBe("/settings?tab=ai&from=%2Fpost%3Fid%3Dcall-1")
       await user.click(within(alert).getByRole("button", { name: "Try again" }))
       expect(await screen.findByText(/Acme plans dispatch/)).toBeTruthy()
       expect(generate).toHaveBeenCalledTimes(2)

@@ -10,6 +10,7 @@ import { useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { callTitle } from "@/lib/call-title"
 import { useModels } from "@/lib/models"
+import { connectHref } from "@/lib/requirements"
 import { useServices } from "@/lib/services"
 import { CallSetup } from "./call-setup"
 import { createSession } from "./create-session"
@@ -47,21 +48,21 @@ function Preparing({ session, onCancel }: { session: CallSession; onCancel: () =
   )
 }
 
-function ActiveCall({ session, mode, title, botName, cues, onRetry }: { session: CallSession; mode: CallMode; title: string; botName?: string; cues: boolean; onRetry: () => void }) {
+function ActiveCall({ session, mode, title, botName, cues, from, onRetry }: { session: CallSession; mode: CallMode; title: string; botName?: string; cues: boolean; from: string; onRetry: () => void }) {
   const status = useCallSession(session, selStatus)
   const error = useCallSession(session, selError)
-  if (status === "error" && error) return <SessionError code={error} onRetry={onRetry} />
+  if (status === "error" && error) return <SessionError code={error} from={from} onRetry={onRetry} />
   if (status === "idle" || status === "preparing") return <Preparing session={session} onCancel={onRetry} />
   return <Workspace session={session} mode={mode} title={title} botName={botName} cues={cues} onRestart={onRetry} />
 }
 
-function IssueBanner({ issue, onDismiss }: { issue: NonNullable<Prep["issue"]>; onDismiss: () => void }) {
+function IssueBanner({ issue, from, onDismiss }: { issue: NonNullable<Prep["issue"]>; from: string; onDismiss: () => void }) {
   return (
     <div role="alert" className="mb-fluid-4 flex flex-wrap items-center gap-fluid-3 rounded-xl border border-border bg-warning-soft p-fluid-4 text-sm">
       <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning-foreground" />
       <p className="min-w-0 flex-1 basis-60 text-pretty">{issue.message}</p>
       {issue.reason === "invalid_key" && (
-        <Button size="sm" variant="outline" render={<Link href="/settings" />}>
+        <Button size="sm" variant="outline" render={<Link href={connectHref(from)} />}>
           Open settings
         </Button>
       )}
@@ -88,10 +89,11 @@ function LiveCall({ mode, botId }: { mode: CallMode; botId: string | null }) {
 
   if (!session) return <CallSetup mode={mode} prep={prep} models={models} onStart={start} />
   const botName = mode === "practice" ? prep.bot?.name : undefined
+  const from = `/live?mode=${mode}${botId ? `&bot=${encodeURIComponent(botId)}` : ""}`
   return (
     <>
-      {prep.issue && <IssueBanner issue={prep.issue} onDismiss={prep.dismissIssue} />}
-      <ActiveCall session={session} mode={mode} title={botName ?? TITLES[mode]} botName={botName} cues={mode === "live" || prep.bot?.role === "buyer"} onRetry={() => setSession(null)} />
+      {prep.issue && <IssueBanner issue={prep.issue} from={from} onDismiss={prep.dismissIssue} />}
+      <ActiveCall session={session} mode={mode} title={botName ?? TITLES[mode]} botName={botName} cues={mode === "live" || prep.bot?.role === "buyer"} from={from} onRetry={() => setSession(null)} />
     </>
   )
 }

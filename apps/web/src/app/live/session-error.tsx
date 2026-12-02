@@ -4,6 +4,7 @@ import { CloudOff, KeyRound, type LucideIcon, MicOff, MonitorX } from "lucide-re
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { EmptyState } from "@/components/empty-state"
+import { connectHref } from "@/lib/requirements"
 
 const COPY: Record<SessionErrorCode, { icon: LucideIcon; title: string; description: string }> = {
   "mic-denied": {
@@ -33,7 +34,7 @@ const COPY: Record<SessionErrorCode, { icon: LucideIcon; title: string; descript
   },
 }
 
-export function SessionError({ code, surface, onRetry, extra }: { code: SessionErrorCode; surface?: DisplaySurface; onRetry: () => void; extra?: ReactNode }) {
+export function SessionError({ code, surface, onRetry, extra, from }: { code: SessionErrorCode; surface?: DisplaySurface; onRetry: () => void; extra?: ReactNode; from?: string }) {
   const { icon, title, description: fallback } = COPY[code]
   const description = code === "no-tab-audio" && surface ? new NoTabAudioError(surface).message : fallback
   return (
@@ -44,8 +45,8 @@ export function SessionError({ code, surface, onRetry, extra }: { code: SessionE
       action={
         <div className="flex flex-wrap gap-fluid-2">
           <Button onClick={onRetry}>Try again</Button>
-          <Button variant="outline" render={<Link href="/setup" />}>Back to setup</Button>
-          {code === "llm-auth" && <Button variant="outline" render={<Link href="/settings" />}>Open settings</Button>}
+          <Button variant="outline" render={<Link href="/" />}>Back to bots</Button>
+          {code === "llm-auth" && <Button variant="outline" render={<Link href={connectHref(from)} />}>Open settings</Button>}
           {extra}
         </div>
       }

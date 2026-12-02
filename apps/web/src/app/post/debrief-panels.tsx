@@ -5,6 +5,7 @@ import { Button, cn, Spinner, Switch } from "@cue/ui"
 import { Sparkles } from "lucide-react"
 import Link from "next/link"
 import { EmptyState } from "@/components/empty-state"
+import { connectHref } from "@/lib/requirements"
 import { useCopy } from "./use-copy"
 import type { DebriefErrorKind, DebriefState } from "./use-debrief"
 
@@ -56,10 +57,12 @@ interface DebriefStatusProps {
   hasContent: boolean
   /** Nothing was said, so there is nothing to write up. */
   silent: boolean
+  /** Where Settings sends the user back to. */
+  from: string
 }
 
 /** Progress, errors with a way forward, and the manual start, for the report or debrief. */
-export function DebriefStatus({ state, run, coach, botName, hasContent, silent }: DebriefStatusProps) {
+export function DebriefStatus({ state, run, coach, botName, hasContent, silent, from }: DebriefStatusProps) {
   const noun = coach ? "report" : "debrief"
   if (state.phase === "busy") {
     const text = coach ? `${botName ?? "Your coach"} is writing your report…` : "Writing your debrief…"
@@ -88,7 +91,7 @@ export function DebriefStatus({ state, run, coach, botName, hasContent, silent }
         <div className="flex flex-wrap gap-fluid-2">
           <Button onClick={run}>Try again</Button>
           {(state.kind === "no-key" || state.kind === "bad-key") && (
-            <Button variant="outline" render={<Link href="/settings" />}>
+            <Button variant="outline" render={<Link href={connectHref(from)} />}>
               Open settings
             </Button>
           )}
