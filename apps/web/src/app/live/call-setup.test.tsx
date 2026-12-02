@@ -86,6 +86,35 @@ describe("CallSetup readiness gating", () => {
   })
 })
 
+describe("CallSetup guidance", () => {
+  const copilot = { ...bot("live-copilot", "Live copilot", "copilot"), docs: [] } as Bot
+
+  it("explains the silent copilot and asks for docs when it has none", () => {
+    setup({ mode: "live", prep: prepFor({ bot: copilot }) })
+    expect(screen.getByText("Cue stays silent. It listens to both sides and shows cues.")).toBeTruthy()
+    expect(screen.getByText("Share your call tab")).toBeTruthy()
+    expect(screen.getByText("Add your product docs so cues can cite them.")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Edit docs" }).getAttribute("href")).toBe("/bots/edit?id=live-copilot")
+    expect(screen.getByRole("link", { name: "Try a practice call instead" }).getAttribute("href")).toBe("/live?mode=practice&bot=cue-coach")
+    expect(start().disabled).toBe(false)
+  })
+
+  it("skips the docs notice once the copilot has docs", () => {
+    setup({ mode: "live", prep: prepFor({ bot: { ...copilot, docs: coach.docs } }) })
+    expect(screen.queryByText("Add your product docs so cues can cite them.")).toBeNull()
+  })
+
+  it("says what a coach and a buyer will do", () => {
+    setup()
+    expect(screen.getByText("Theo will greet you and start a short lesson. Talk naturally; interrupt any time.")).toBeTruthy()
+  })
+
+  it("says what a buyer will do", () => {
+    setup({ prep: prepFor({ bot: bot("dana", "Dana") }) })
+    expect(screen.getByText("Dana plays the buyer and picks up the call. Sell naturally; interrupt any time.")).toBeTruthy()
+  })
+})
+
 describe("CallSetup mode", () => {
   it("practice shows the pace and no share control", () => {
     setup()

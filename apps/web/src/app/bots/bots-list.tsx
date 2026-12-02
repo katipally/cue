@@ -7,6 +7,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { BotSummary } from "@/components/bot-summary"
+import { HowCueWorks, useGuide } from "@/components/how-cue-works"
 import { PageTitle } from "@/components/page-title"
 import { duplicateBot, useBots } from "@/lib/use-bots"
 
@@ -58,19 +59,22 @@ function BotMenu({ bot, onDuplicate, onDelete }: { bot: Bot; onDuplicate?: () =>
 }
 
 const SECTIONS = [
-  { id: "coaches", label: "Coaches", match: (b: Bot) => b.builtIn && b.role === "coach" },
-  { id: "buyers", label: "Practice buyers", match: (b: Bot) => b.builtIn && b.role === "buyer" },
-  { id: "yours", label: "Your bots", match: (b: Bot) => !b.builtIn },
+  { id: "coaches", label: "Coaches", hint: "Talk back and teach one skill at a time. They drill and score you.", match: (b: Bot) => b.builtIn && b.role === "coach" },
+  { id: "buyers", label: "Practice buyers", hint: "An AI buyer pushes back while you sell. Cue cards suggest what to say.", match: (b: Bot) => b.builtIn && b.role === "buyer" },
+  { id: "yours", label: "Your bots", hint: "Bots you made. Each answers from its own files.", match: (b: Bot) => !b.builtIn },
 ] as const
 
 const GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-fluid-3 p-0"
 
-function Section({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+function Section({ id, label, hint, children }: { id: string; label: string; hint: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-fluid-3">
-      <h2 id={id} className="text-sm font-medium text-muted-foreground">
-        {label}
-      </h2>
+      <div className="flex flex-col gap-0.5">
+        <h2 id={id} className="text-sm font-medium">
+          {label}
+        </h2>
+        <p className="text-sm text-muted-foreground text-pretty">{hint}</p>
+      </div>
       <ul className={GRID}>{children}</ul>
     </section>
   )
@@ -82,6 +86,7 @@ export function BotsList() {
   const [doomed, setDoomed] = useState<Bot | null>(null)
   const copilot = bots.find((b) => b.role === "copilot")
   const [deleting, setDeleting] = useState(false)
+  const guide = useGuide()
 
   async function duplicate(bot: Bot) {
     const copy = duplicateBot(bot)
@@ -116,11 +121,20 @@ export function BotsList() {
           </div>
         ) : (
           <>
-            {SECTIONS.map(({ id, label, match }) => {
+            {guide.open ? (
+              <HowCueWorks welcome={guide.welcome} onHide={() => guide.setOpen(false)} />
+            ) : (
+              guide.loaded && (
+                <Button variant="ghost" size="sm" className="self-end" onClick={() => guide.setOpen(true)}>
+                  How it works
+                </Button>
+              )
+            )}
+            {SECTIONS.map(({ id, label, hint, match }) => {
               const group = bots.filter(match)
               if (!group.length && id !== "yours") return null
               return (
-                <Section key={id} id={id} label={label}>
+                <Section key={id} id={id} label={label} hint={hint}>
                   {group.map((b) => (
                     <Card key={b.id} href={talkHref(b.id)} label={`Talk to ${b.name}`} menu={<BotMenu bot={b} onDuplicate={() => duplicate(b)} onDelete={() => setDoomed(b)} />}>
                       <BotSummary bot={b} />
@@ -141,7 +155,7 @@ export function BotsList() {
               )
             })}
             {copilot && (
-              <Section id="real-call" label="Real call">
+              <Section id="real-call" label="Real call" hint="A silent copilot for your actual call. It never speaks.">
                 <Card href={`/live?mode=live&bot=${copilot.id}`} label="Start a real call with the silent coach" menu={<BotMenu bot={copilot} />}>
                   <span className="flex items-center gap-fluid-2 font-medium">
                     <Radio aria-hidden className="size-4 shrink-0 text-muted-foreground" />

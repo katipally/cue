@@ -35,6 +35,30 @@ function Who({ mode, prep }: { mode: CallMode; prep: Prep }) {
   )
 }
 
+function Intro({ mode, bot }: { mode: CallMode; bot?: Prep["bot"] }) {
+  const text =
+    mode === "live"
+      ? "Cue stays silent. It listens to both sides and shows cues."
+      : bot?.role === "coach"
+        ? `${bot.name} will greet you and start a short lesson. Talk naturally; interrupt any time.`
+        : bot && `${bot.name} plays the buyer and picks up the call. Sell naturally; interrupt any time.`
+  return text ? <p className="text-sm text-muted-foreground text-pretty">{text}</p> : null
+}
+
+function DocsNotice({ botId }: { botId: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-fluid-3 rounded-xl border border-border bg-surface-sunken p-fluid-3 text-sm">
+      <p className="min-w-0 flex-1 basis-60 text-pretty">Add your product docs so cues can cite them.</p>
+      <Button size="sm" variant="outline" render={<Link href={`/bots/edit?id=${botId}`} />}>
+        Edit docs
+      </Button>
+      <Button size="sm" variant="ghost" render={<Link href="/live?mode=practice&bot=cue-coach" />}>
+        Try a practice call instead
+      </Button>
+    </div>
+  )
+}
+
 function TabShare({ prep }: { prep: Prep }) {
   const { tab, shareTab, dropTab, stage } = prep
   return tab === "shared" ? (
@@ -127,6 +151,7 @@ export function CallSetup({ mode, prep, models, onStart }: { mode: CallMode; pre
   return (
     <section aria-label="Call setup" className="mx-auto flex w-full max-w-2xl flex-col gap-fluid-5 pt-fluid-4">
       <Who mode={mode} prep={prep} />
+      <Intro mode={mode} bot={prep.bot} />
 
       <RowGroup>
         <KeyValueRow label="Microphone" description="Say something to see the level move.">
@@ -134,8 +159,8 @@ export function CallSetup({ mode, prep, models, onStart }: { mode: CallMode; pre
         </KeyValueRow>
         {mode === "live" ? (
           <KeyValueRow
-            label="Prospect audio"
-            description={tab === "cancelled" ? "Sharing was cancelled. Share your call tab or screen to hear them." : "Share the tab with your call, or your screen, to hear them. Without it only your mic is transcribed."}
+            label="Share your call tab"
+            description={tab === "cancelled" ? "Sharing was cancelled. Share your call tab (tick Share tab audio) to hear them." : "Pick the tab with your Zoom or Meet and tick Share tab audio. Without it only your mic is heard."}
           >
             <TabShare prep={prep} />
           </KeyValueRow>
@@ -156,6 +181,8 @@ export function CallSetup({ mode, prep, models, onStart }: { mode: CallMode; pre
           </Button>
         </div>
       )}
+
+      {mode === "live" && prep.bot && !prep.bot.docs.length && <DocsNotice botId={prep.bot.id} />}
 
       <div className="sticky bottom-0 z-10 flex justify-end border-t border-border bg-background/90 py-fluid-3 backdrop-blur">
         <Button size="lg" disabled={!ready} onClick={onStart}>
