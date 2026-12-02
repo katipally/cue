@@ -1,0 +1,37 @@
+{
+  "name": "@cue/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/session/react.ts",
+    "./session": "./src/session/index.ts",
+    "./fixtures": "./src/fixtures/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cue/shared": "workspace:*",
+    "@huggingface/transformers": "4.3.2",
+    "@ricky0123/vad-web": "0.0.31",
+    "@sapphi-red/web-noise-suppressor": "0.4.2",
+    "dexie": "^4.4.7",
+    "onnxruntime-web": "1.31.1",
+    "pdfjs-dist": "^6.5.438",
+    "phonon-tts": "0.8.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "fake-indexeddb": "^6.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
+  }
+}
