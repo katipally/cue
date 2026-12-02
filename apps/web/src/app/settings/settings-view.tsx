@@ -7,6 +7,7 @@ import {
   DialogClose,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
   DialogDescription,
@@ -33,8 +34,9 @@ import { formatBytes } from "@/lib/format"
 import { useModels } from "@/lib/models"
 import { PACE } from "@/lib/pace"
 import { useServices } from "@/lib/services"
-import { reloadSettings, useSettings } from "@/lib/use-settings"
+import { useSettings } from "@/lib/use-settings"
 import { useStorageEstimate } from "@/lib/use-storage-estimate"
+import { wipeLocalData } from "@/lib/wipe-local-data"
 
 const TABS = [
   { id: "speech", label: "Speech", note: "Models run on this device." },
@@ -155,33 +157,19 @@ function AudioPanel() {
 }
 
 function PrivacyPanel() {
-  const { store, reset } = useServices()
-  const { setTheme } = useTheme()
+  const services = useServices()
   const [open, setOpen] = useState(false)
-  const [deleted, setDeleted] = useState(0)
   const [deleting, setDeleting] = useState(false)
-  const usage = useStorageEstimate(deleted)
+  const usage = useStorageEstimate()
 
   async function deleteAll() {
     setDeleting(true)
     try {
-      await store.deleteAll()
-      await reset()
-      await reloadSettings(store)
-    } catch {
-      toastManager.add({ title: "Could not delete everything", description: "Close other Cue tabs and try again.", type: "error" })
-      return
-    } finally {
+      await wipeLocalData(services)
+    } catch (e) {
       setDeleting(false)
+      toastManager.add({ title: "Could not delete everything", description: e instanceof Error ? e.message : "Close other Cue tabs and try again.", type: "error" })
     }
-    setTheme("system")
-    try {
-      localStorage.removeItem("theme")
-    } catch {}
-    applyMotion("system")
-    setDeleted((n) => n + 1)
-    setOpen(false)
-    toastManager.add({ title: "Local data deleted", type: "success" })
   }
 
   return (
@@ -200,20 +188,29 @@ function PrivacyPanel() {
             <span className="font-mono text-sm tabular-nums">{formatBytes(usage)}</span>
           </KeyValueRow>
         ) : null}
-        <KeyValueRow label="Delete all local data" description="Removes models, key, bots and call history from this browser.">
+        <KeyValueRow label="Delete all local data" description="Resets Cue on this browser to a fresh start.">
           <Dialog open={open} onOpenChange={(next) => !deleting && setOpen(next)}>
             <DialogTrigger render={<Button variant="destructive-outline" />}>Delete all local data</DialogTrigger>
             <DialogPopup>
               <DialogHeader>
                 <DialogTitle>Delete all local data?</DialogTitle>
                 <DialogDescription>
-                  This removes your key, bots, downloaded models and every saved call from this browser. It cannot be undone.
+                  Cue goes back to a fresh start on this browser. This cannot be undone.
                 </DialogDescription>
               </DialogHeader>
+              <DialogPanel>
+              <ul className="flex list-disc flex-col gap-fluid-1 pl-fluid-5 text-sm text-muted-foreground">
+                <li>Saved calls and history</li>
+                <li>Your bots and their documents</li>
+                <li>Your API key</li>
+                <li>Downloaded speech and voice models</li>
+                <li>Preferences, theme and tips</li>
+              </ul>
+              </DialogPanel>
               <DialogFooter variant="bare">
                 <DialogClose render={<Button variant="ghost" disabled={deleting} />}>Cancel</DialogClose>
                 <Button variant="destructive" loading={deleting} onClick={deleteAll}>
-                  {deleting ? "Deleting" : "Delete everything"}
+                  {deleting ? "Deleting, please wait" : "Delete everything"}
                 </Button>
               </DialogFooter>
             </DialogPopup>
