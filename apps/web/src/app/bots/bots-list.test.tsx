@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { BotsList } from "./bots-list"
 
-vi.mock("@/components/get-ready", () => ({ GetReady: () => null }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("@/lib/use-bots", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/use-bots")>()),

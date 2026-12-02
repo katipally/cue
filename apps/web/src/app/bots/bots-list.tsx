@@ -7,7 +7,6 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { BotSummary } from "@/components/bot-summary"
-import { GetReady } from "@/components/get-ready"
 import { HowCueWorks, useGuide } from "@/components/how-cue-works"
 import { PageTitle } from "@/components/page-title"
 import { duplicateBot, useBots } from "@/lib/use-bots"
@@ -122,7 +121,6 @@ export function BotsList() {
           </div>
         ) : (
           <>
-            <GetReady />
             {guide.open ? (
               <HowCueWorks onHide={() => guide.setOpen(false)} />
             ) : (

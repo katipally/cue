@@ -90,5 +90,5 @@ export function useRequirements() {
   const models = useModels()
   const ai = useAiConnection()
   const status = { models: modelsStatus(models), ai: aiStatus(ai) }
-  return { models, ai, status, ready: status.models.state === "done" && status.ai.state === "done" }
+  return { models, ai, status }
 }
