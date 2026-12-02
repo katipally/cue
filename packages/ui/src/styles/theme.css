@@ -1,0 +1,120 @@
+/* Maps tokens.css onto Tailwind. `inline` makes utilities read the live var(), so [data-theme] and
+   light-dark() keep working. Default palettes are cleared so nothing off-system (purple included) exists. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --color-white: #fff;
+  --color-black: #000;
+  --color-transparent: transparent;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--border-strong);
+  --color-ring: var(--ring);
+
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-fg);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-fg);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-foreground: var(--danger-fg);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--danger-fg);
+  --color-error-foreground: var(--danger-fg);
+  --color-info-foreground: var(--info-fg);
+
+  --color-cue-objection: var(--cue-objection);
+  --color-cue-objection-foreground: var(--cue-objection-fg);
+  --color-cue-question: var(--cue-question);
+  --color-cue-question-foreground: var(--cue-question-fg);
+  --color-cue-competitor: var(--cue-competitor);
+  --color-cue-competitor-foreground: var(--cue-competitor-fg);
+  --color-cue-signal: var(--cue-signal);
+  --color-cue-signal-foreground: var(--cue-signal-fg);
+  --color-cue-product: var(--cue-product);
+  --color-cue-product-foreground: var(--cue-product-fg);
+  --color-cue-process: var(--cue-process);
+  --color-cue-process-foreground: var(--cue-process-fg);
+
+  --color-speaker-rep: var(--speaker-rep);
+  --color-speaker-prospect: var(--speaker-prospect);
+  --color-lat-good: var(--lat-good);
+  --color-lat-ok: var(--lat-ok);
+  --color-lat-bad: var(--lat-bad);
+
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-4xl: var(--text-4xl);
+  --text-5xl: var(--text-5xl);
+
+  --leading-tight: var(--leading-tight);
+  --leading-snug: var(--leading-snug);
+  --leading-normal: var(--leading-normal);
+  --leading-relaxed: var(--leading-relaxed);
+  --tracking-tight: var(--tracking-tight);
+  --tracking-normal: var(--tracking-normal);
+  --tracking-wide: var(--tracking-wide);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-glow: var(--shadow-glow);
+
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+  --ease-spring: var(--ease-spring);
+
+  /* fluid space: p-fluid-4, gap-fluid-6 */
+  --spacing-fluid-1: var(--space-1);
+  --spacing-fluid-2: var(--space-2);
+  --spacing-fluid-3: var(--space-3);
+  --spacing-fluid-4: var(--space-4);
+  --spacing-fluid-5: var(--space-5);
+  --spacing-fluid-6: var(--space-6);
+  --spacing-fluid-8: var(--space-8);
+  --spacing-fluid-10: var(--space-10);
+  --spacing-fluid-12: var(--space-12);
+}
+
+@utility duration-instant { transition-duration: var(--dur-instant); }
+@utility duration-fast { transition-duration: var(--dur-fast); }
+@utility duration-base { transition-duration: var(--dur-base); }
+@utility duration-slow { transition-duration: var(--dur-slow); }

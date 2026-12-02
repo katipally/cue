@@ -1,0 +1,328 @@
+/* Cue design system tokens. Colors use light-dark(): :root follows the OS,
+   [data-theme] on any element forces a scheme for its subtree. */
+
+:root {
+  color-scheme: light dark;
+
+  /* warm stone ladder (raw steps, names kept from the old zinc ladder) */
+  --zinc-50: oklch(0.985 0.003 80);
+  --zinc-100: oklch(0.968 0.005 80);
+  --zinc-200: oklch(0.925 0.006 78);
+  --zinc-300: oklch(0.87 0.008 76);
+  --zinc-950: oklch(0.147 0.005 55);
+
+  /* surfaces + text */
+  --background: light-dark(var(--zinc-50), var(--zinc-950));
+  --foreground: light-dark(var(--zinc-950), var(--zinc-50));
+  --surface: light-dark(oklch(1 0 0), oklch(0.18 0.005 60));
+  --surface-raised: light-dark(oklch(1 0 0), oklch(0.225 0.006 60));
+  --surface-sunken: light-dark(var(--zinc-100), oklch(0.115 0.004 60));
+  --card: var(--surface);
+  --popover: var(--surface-raised);
+  --muted: light-dark(var(--zinc-100), oklch(0.26 0.006 60));
+  --muted-foreground: light-dark(oklch(0.42 0.013 65), oklch(0.78 0.01 70));
+  --faint: light-dark(oklch(0.5 0.013 65), oklch(0.7 0.012 70));
+  --border: light-dark(var(--zinc-200), oklch(1 0 0 / 0.1));
+  --border-strong: light-dark(var(--zinc-300), oklch(1 0 0 / 0.2));
+  --ring: var(--accent);
+
+  /* accent: terracotta clay. Dark text on it keeps 4.5:1 */
+  --accent: light-dark(oklch(0.64 0.13 42), oklch(0.7 0.12 45));
+  --accent-foreground: oklch(0.2 0.02 50);
+  --accent-soft: light-dark(oklch(0.96 0.012 55), oklch(0.26 0.02 50));
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+
+  /* status: sage, ochre, rust, slate */
+  --success: light-dark(oklch(0.56 0.08 148), oklch(0.76 0.09 148));
+  --success-fg: light-dark(oklch(0.4 0.07 148), oklch(0.86 0.07 148));
+  --warning: light-dark(oklch(0.72 0.12 80), oklch(0.82 0.12 85));
+  --warning-soft: light-dark(oklch(0.97 0.02 85), oklch(0.25 0.02 80));
+  --warning-fg: light-dark(oklch(0.42 0.08 75), oklch(0.88 0.09 85));
+  --danger: light-dark(oklch(0.52 0.16 27), oklch(0.68 0.15 27));
+  --danger-soft: light-dark(oklch(0.965 0.014 28), oklch(0.25 0.025 28));
+  --danger-fg: light-dark(oklch(0.42 0.12 28), oklch(0.86 0.08 28));
+  --info-fg: light-dark(oklch(0.4 0.06 245), oklch(0.86 0.04 245));
+
+  /* cue types: color marks type only (dot, icon stroke, label).
+     Earthy hues, lightness differs per type. No purple. */
+  --cue-objection: light-dark(oklch(0.5 0.15 30), oklch(0.68 0.14 30));
+  --cue-objection-fg: light-dark(oklch(0.42 0.12 30), oklch(0.87 0.07 30));
+  --cue-question: light-dark(oklch(0.46 0.07 235), oklch(0.7 0.07 235));
+  --cue-question-fg: light-dark(oklch(0.38 0.06 235), oklch(0.86 0.04 235));
+  --cue-competitor: light-dark(oklch(0.6 0.1 68), oklch(0.76 0.1 72));
+  --cue-competitor-fg: light-dark(oklch(0.42 0.08 68), oklch(0.88 0.08 72));
+  --cue-signal: light-dark(oklch(0.66 0.1 125), oklch(0.78 0.1 125));
+  --cue-signal-fg: light-dark(oklch(0.4 0.08 125), oklch(0.88 0.08 125));
+  --cue-product: light-dark(oklch(0.56 0.07 190), oklch(0.74 0.07 190));
+  --cue-product-fg: light-dark(oklch(0.4 0.06 190), oklch(0.86 0.05 190));
+  --cue-process: light-dark(oklch(0.62 0.02 65), oklch(0.76 0.015 65));
+  --cue-process-fg: light-dark(oklch(0.42 0.015 65), oklch(0.86 0.012 65));
+
+  /* speakers */
+  --speaker-rep: light-dark(oklch(0.5 0.07 235), oklch(0.72 0.07 235));
+  --speaker-prospect: light-dark(oklch(0.62 0.11 72), oklch(0.8 0.1 75));
+
+  /* latency scale: sage, ochre, rust */
+  --lat-good: light-dark(oklch(0.56 0.09 148), oklch(0.78 0.1 148));
+  --lat-ok: light-dark(oklch(0.6 0.11 80), oklch(0.84 0.12 85));
+  --lat-bad: light-dark(oklch(0.52 0.16 27), oklch(0.72 0.14 27));
+
+  /* orb palette (bloop roles: main fill, low band, mid band, high band) */
+  --orb-main: light-dark(oklch(0.93 0.012 75), oklch(0.8 0.014 75));
+  --orb-low: var(--accent);
+  --orb-mid: light-dark(oklch(0.82 0.07 55), oklch(0.74 0.08 50));
+  --orb-high: light-dark(oklch(0.99 0.006 80), oklch(0.95 0.012 80));
+
+  /* type families: next/font sets --font-inter, --font-space-grotesk and --font-geist-mono on <html> */
+  --font-sans: var(--font-inter, "Inter"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-space-grotesk, "Space Grotesk"), var(--font-inter, "Inter"), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono, "Geist Mono"), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* fluid type scale */
+  --text-xs: clamp(0.75rem, 0.73rem + 0.08vw, 0.8125rem);
+  --text-sm: clamp(0.8125rem, 0.79rem + 0.1vw, 0.9rem);
+  --text-base: clamp(0.9375rem, 0.9rem + 0.15vw, 1.0625rem);
+  --text-lg: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --text-xl: clamp(1.2rem, 1.1rem + 0.5vw, 1.5rem);
+  --text-2xl: clamp(1.4rem, 1.2rem + 0.9vw, 1.9rem);
+  --text-3xl: clamp(1.75rem, 1.4rem + 1.5vw, 2.6rem);
+  --text-4xl: clamp(2.1rem, 1.5rem + 2.6vw, 3.4rem);
+  --text-5xl: clamp(2.6rem, 1.6rem + 4vw, 4.5rem);
+
+  --leading-tight: 1.1;
+  --leading-snug: 1.25;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+  --tracking-tight: -0.03em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.08em;
+
+  /* fluid space */
+  --space-1: clamp(0.2rem, 0.18rem + 0.08vw, 0.25rem);
+  --space-2: clamp(0.4rem, 0.36rem + 0.15vw, 0.5rem);
+  --space-3: clamp(0.6rem, 0.54rem + 0.25vw, 0.75rem);
+  --space-4: clamp(0.8rem, 0.72rem + 0.3vw, 1rem);
+  --space-5: clamp(1rem, 0.9rem + 0.45vw, 1.35rem);
+  --space-6: clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem);
+  --space-8: clamp(1.6rem, 1.3rem + 1.1vw, 2.5rem);
+  --space-10: clamp(2rem, 1.5rem + 1.8vw, 3.5rem);
+  --space-12: clamp(2.5rem, 1.7rem + 3vw, 5rem);
+
+  /* radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 999px;
+
+  /* shadows */
+  --shadow-sm: 0 1px 1px light-dark(oklch(0.2 0.02 60 / 0.04), oklch(0 0 0 / 0.25));
+  --shadow-md: 0 2px 8px -2px light-dark(oklch(0.2 0.02 60 / 0.06), oklch(0 0 0 / 0.3));
+  --shadow-lg: 0 12px 28px -12px light-dark(oklch(0.2 0.02 60 / 0.1), oklch(0 0 0 / 0.4));
+  --shadow-glow: 0 0 0 1px color-mix(in oklch, var(--accent) 25%, transparent), 0 6px 20px color-mix(in oklch, var(--accent) 14%, transparent);
+
+  /* motion */
+  --dur-instant: 80ms;
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+  --dur-loop: 1400ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root[data-theme="dark"], [data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"], [data-theme="light"] { color-scheme: light; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root, [data-theme] {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-loop: 0ms;
+  }
+  .ds-dot--live::after { animation: none; }
+}
+
+/* base */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:where(h1, h2, h3, h4, p, figure, blockquote) { margin: 0; }
+:where(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* live dot */
+.ds-dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--dot-color, var(--muted-foreground));
+}
+.ds-dot--live { --dot-color: var(--accent); }
+.ds-dot--live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dot-color);
+  animation: ds-pulse var(--dur-loop) var(--ease-out) infinite;
+}
+@keyframes ds-pulse {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(2.8); opacity: 0; }
+}
+
+/* motion helpers */
+@keyframes ds-cue-in {
+  from { opacity: 0; transform: scale(0.98); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+.ds-enter { animation: ds-cue-in var(--dur-base) var(--ease-spring) both; }
+
+@keyframes ds-cue-out {
+  to { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+.ds-leave { animation: ds-cue-out var(--dur-fast) var(--ease-out) var(--leave-delay, 0ms) both; }
+
+@keyframes ds-check-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+
+.ds-check { animation: ds-check-in var(--dur-base) var(--ease-spring) both; }
+
+@keyframes ds-reveal {
+  from { opacity: 0; transform: translateY(8px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+/* chat */
+@keyframes ds-bubble-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.ds-bubble-in { animation: ds-bubble-in var(--dur-base) var(--ease-out) both; }
+
+@keyframes ds-typing {
+  0%, 60%, 100% { opacity: 0.35; transform: none; }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.ds-typing > span { animation: ds-typing var(--dur-loop) var(--ease-in-out) infinite; }
+.ds-typing > span:nth-child(2) { animation-delay: calc(var(--dur-loop) * 0.15); }
+.ds-typing > span:nth-child(3) { animation-delay: calc(var(--dur-loop) * 0.3); }
+
+/* orb: CSS take on Space UI's bloop orb. A masked, drifting watercolor fill. The mask is five ellipses that
+   every state reshapes with registered, transitioned numbers (fractions of --orb-size), so a state change morphs:
+   idle  one small disc, pulsing
+   listen one full disc that swells with the level
+   think  the five ellipses spread onto a rotating ring of blobs
+   speak  four ellipses stretch into level-driven bars and the fifth collapses
+   --orb-size is the diameter and --orb-level (0..1, set by OrbFallback) the audio level; without it each state uses its own --orb-base.
+   Reduced motion drops the animations and transitions: each state keeps its own still shape. */
+@property --orb-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --orb-pulse { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --orb-r { syntax: "<number>"; inherits: true; initial-value: 0.14; }
+@property --orb-ring { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --orb-bar { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --orb-swell { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --orb-idle { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --orb-base { syntax: "<number>"; inherits: true; initial-value: 0.2; }
+
+.ds-orb {
+  --orb-size: 9rem;
+  --orb-lv: var(--orb-level, var(--orb-base));
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--orb-size);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 calc(var(--orb-size) * 0.1) color-mix(in oklch, var(--orb-low) calc(var(--orb-lv) * 55%), transparent));
+  transition-property: --orb-r, --orb-ring, --orb-bar, --orb-swell, --orb-idle, --orb-base;
+  transition-duration: calc(var(--dur-slow) * 1.5);
+  transition-timing-function: var(--ease-out);
+  animation: ds-orb-drift 6s linear infinite, ds-orb-pulse 2.8s var(--ease-in-out) infinite alternate;
+}
+.ds-orb::before {
+  --orb-re: calc(var(--orb-r) + var(--orb-swell) * var(--orb-lv) * var(--orb-pulse));
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at calc(50% + cos(var(--orb-a) * -1.3) * 28%) calc(50% + sin(var(--orb-a) * -1.3) * 28%), var(--orb-high) 0, transparent 28%),
+    radial-gradient(circle at calc(50% + cos(var(--orb-a) * 0.7 + 120deg) * 30%) calc(50% + sin(var(--orb-a) * 0.7 + 120deg) * 30%), color-mix(in oklch, var(--orb-mid) calc(60% + var(--orb-lv) * 40%), transparent) 0, transparent 55%),
+    radial-gradient(circle at calc(50% + cos(var(--orb-a)) * 32%) calc(50% + sin(var(--orb-a)) * 32%), color-mix(in oklch, var(--orb-low) calc(55% + var(--orb-lv) * 45%), transparent) 0, transparent 62%),
+    var(--orb-main);
+  opacity: calc(1 - var(--orb-idle) * 0.6 * (1 - var(--orb-pulse)));
+  mask-image:
+    radial-gradient(
+      ellipse max(0px, calc(var(--orb-size) * (var(--orb-re) + (0.09 - var(--orb-re)) * var(--orb-bar))))
+        max(0px, calc(var(--orb-size) * (var(--orb-re) + ((0.13 + var(--orb-lv) * 0.17 * (0.5 + 0.5 * sin(var(--orb-a) * 6 + 0deg))) - var(--orb-re)) * var(--orb-bar))))
+        at calc(50% + var(--orb-size) * (-0.35 * var(--orb-bar) + cos(var(--orb-a) + 0deg) * var(--orb-ring)))
+        calc(50% + var(--orb-size) * sin(var(--orb-a) + 0deg) * var(--orb-ring)),
+      #000 calc(100% - 1.5px), transparent),
+    radial-gradient(
+      ellipse max(0px, calc(var(--orb-size) * (var(--orb-re) + (0.09 - var(--orb-re)) * var(--orb-bar))))
+        max(0px, calc(var(--orb-size) * (var(--orb-re) + ((0.13 + var(--orb-lv) * 0.17 * (0.5 + 0.5 * sin(var(--orb-a) * 6 + 90deg))) - var(--orb-re)) * var(--orb-bar))))
+        at calc(50% + var(--orb-size) * (-0.117 * var(--orb-bar) + cos(var(--orb-a) + 72deg) * var(--orb-ring)))
+        calc(50% + var(--orb-size) * sin(var(--orb-a) + 72deg) * var(--orb-ring)),
+      #000 calc(100% - 1.5px), transparent),
+    radial-gradient(
+      ellipse max(0px, calc(var(--orb-size) * (var(--orb-re) + (0.09 - var(--orb-re)) * var(--orb-bar))))
+        max(0px, calc(var(--orb-size) * (var(--orb-re) + ((0.13 + var(--orb-lv) * 0.17 * (0.5 + 0.5 * sin(var(--orb-a) * 6 + 180deg))) - var(--orb-re)) * var(--orb-bar))))
+        at calc(50% + var(--orb-size) * (0.117 * var(--orb-bar) + cos(var(--orb-a) + 144deg) * var(--orb-ring)))
+        calc(50% + var(--orb-size) * sin(var(--orb-a) + 144deg) * var(--orb-ring)),
+      #000 calc(100% - 1.5px), transparent),
+    radial-gradient(
+      ellipse max(0px, calc(var(--orb-size) * (var(--orb-re) + (0.09 - var(--orb-re)) * var(--orb-bar))))
+        max(0px, calc(var(--orb-size) * (var(--orb-re) + ((0.13 + var(--orb-lv) * 0.17 * (0.5 + 0.5 * sin(var(--orb-a) * 6 + 270deg))) - var(--orb-re)) * var(--orb-bar))))
+        at calc(50% + var(--orb-size) * (0.35 * var(--orb-bar) + cos(var(--orb-a) + 216deg) * var(--orb-ring)))
+        calc(50% + var(--orb-size) * sin(var(--orb-a) + 216deg) * var(--orb-ring)),
+      #000 calc(100% - 1.5px), transparent),
+    radial-gradient(
+      ellipse max(0px, calc(var(--orb-size) * (var(--orb-re) + (0 - var(--orb-re)) * var(--orb-bar))))
+        max(0px, calc(var(--orb-size) * (var(--orb-re) + (0 - var(--orb-re)) * var(--orb-bar))))
+        at calc(50% + var(--orb-size) * (0 * var(--orb-bar) + cos(var(--orb-a) + 288deg) * var(--orb-ring)))
+        calc(50% + var(--orb-size) * sin(var(--orb-a) + 288deg) * var(--orb-ring)),
+      #000 calc(100% - 1.5px), transparent);
+}
+
+.ds-orb--idle { --orb-r: 0.14; --orb-ring: 0; --orb-bar: 0; --orb-swell: 0; --orb-idle: 1; --orb-base: 0.2; }
+.ds-orb--listening { --orb-r: 0.38; --orb-ring: 0; --orb-bar: 0; --orb-swell: 0.05; --orb-idle: 0; --orb-base: 0.6; }
+.ds-orb--thinking { --orb-r: 0.245; --orb-ring: 0.2; --orb-bar: 0; --orb-swell: 0; --orb-idle: 0; --orb-base: 0.4; }
+.ds-orb--speaking { --orb-r: 0.11; --orb-ring: 0; --orb-bar: 1; --orb-swell: 0; --orb-idle: 0; --orb-base: 0.6; }
+
+@keyframes ds-orb-drift { to { --orb-a: 360deg; } }
+@keyframes ds-orb-pulse { from { --orb-pulse: 0; } to { --orb-pulse: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-enter, .ds-bubble-in, .ds-typing > span, .ds-orb { animation: none; }
+  .ds-orb { transition: none; }
+}

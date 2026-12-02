@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "./tokens.css" layer(components);
+@import "./theme.css";
+
+/* Tailwind skips node_modules, which is where a workspace package resolves from. */
+@source "../";
