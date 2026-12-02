@@ -1,29 +1,77 @@
 # Cue
 
-A real-time AI sales-call copilot that runs entirely in your browser. It listens to you and your prospect, then shows one prioritized coaching cue at a time, citing the document (from the Live copilot bot's knowledge) and the transcript line that triggered it, with per-stage latency.
+An AI sales copilot and practice partner that runs entirely in your browser. You bring your own LLM key. Nothing else is hosted.
 
-There is no backend. Speech models run in WASM, the language model is called straight from the browser with your own API key, and everything is stored on your device.
+Live: https://cue-six-lac.vercel.app
+
+## Three modes
+
+- Learn with a coach: Theo, Ray and Nora teach discovery, objections and closing, then drill you.
+- Practice with a buyer: a voiced AI buyer (Dana, Marcus, Sam) plays the prospect on a call you run.
+- Real call, silent copilot: Cue listens to both sides of a live call and shows one cue at a time, citing the document and the transcript line behind it. It never speaks.
+
+## Try it in 2 minutes
+
+1. Open the live link in Chrome or Edge.
+2. Go to Settings > AI connection, pick Anthropic, OpenAI or Groq, paste a key and click Test connection.
+3. Pick Theo or Real call on the home screen and start. The speech and voice models install on first call.
+
+The built-in bots already know a sample product brief (Raspberry Pi 5), so Real call shows grounded cues with no setup. Replace it from the Live copilot bot (menu > Edit).
+
+## Latency
+
+Measured in this project on Chrome with WebGPU:
+
+| Stage | Time |
+| --- | --- |
+| Speech end to transcript (Whisper small.en, WebGPU) | 0.47 to 0.77 s |
+| Phonon voice, text to first audio | about 15 to 20 ms |
+| Practice reply, typed turn to first audio | about 0.4 s |
+| Cue pipeline, transcript to cue on screen | Clear objections, competitor mentions and questions: often before the speaker finishes (speculative start on stable partials). Other cues: about 1.2 s. Measured with mocked LLM timing (300 ms first token). |
+
+Every cue shows its per-stage latency in the app.
+
+## Architecture
 
 ```
-                 your browser tab (static site, no server)
- +-----------------------------------------------------------------+
- |  mic+RNNoise --+                                                |
- |                +--> VAD --> Whisper STT (WebGPU) --> transcript |
- |  shared tab ---+                                       |        |
- |  (prospect)                                            v        |
- |                   bot docs <-- Cue engine --> 1 cue + source    |
- |                   (IndexedDB)       |                           |
- |                                     v  fetch, your key          |
- |   practice prospect (Phonon TTS)   LLM API (Anthropic/OpenAI/   |
- |                                    Groq), key AES-GCM in IDB    |
- |                                                                 |
- |  post-call: summary, follow-up email, CRM diff, moments         |
- +-----------------------------------------------------------------+
+                      your browser tab (static site, no server)
+ +--------------------------------------------------------------------------+
+ |  mic / shared tab                                                        |
+ |        |                                                                 |
+ |        v                                                                 |
+ |   RNNoise --> Silero VAD --> Whisper STT (WebGPU, WASM fallback)         |
+ |                                  |                                       |
+ |                                  v                                       |
+ |             Real call: cue engine      Learn/Practice: coach or buyer    |
+ |             (bot docs in IndexedDB)    (bot docs in IndexedDB)           |
+ |                      |                        |                          |
+ |                      +-----------+------------+                          |
+ |                                  v   text only, your key                 |
+ |                  LLM API (Anthropic / OpenAI / Groq)                     |
+ |                                  |                                       |
+ |                                  v                                       |
+ |             cue + source          Phonon TTS (spoken reply)              |
+ |                                                                          |
+ |  post-call: summary, follow-up email, CRM diff, moments                  |
+ +--------------------------------------------------------------------------+
 ```
 
-Modes: live (real call), practice (AI bot voiced in the browser; the built-in bots already know a real product brief, `apps/web/public/samples/raspberry-pi-5-product-brief.pdf`).
+## Privacy
 
-Features:
+- No Cue server exists. Nothing is uploaded to one.
+- Audio is processed on your device. Transcripts and call history live in IndexedDB.
+- The only data that leaves the device is text (transcript lines and document excerpts) sent to the LLM provider you chose, directly from your browser with your own key.
+- Your key is encrypted with WebCrypto before it is stored. Settings > Privacy deletes everything stored locally.
+
+## Stack
+
+Next.js 16 static export, React, Tailwind v4, Base UI, Dexie (IndexedDB), zod, Whisper and Silero VAD via ONNX Runtime and Transformers.js, RNNoise (WASM), Phonon TTS, WebGPU. TypeScript monorepo with pnpm, Vitest, Biome and Playwright.
+
+## Credits
+
+Speech and voice models: OpenAI Whisper, Silero VAD, RNNoise, Phonon. Adapted code from Space UI (MIT). See `THIRD_PARTY_NOTICES.md`.
+
+## Features
 
 - Practice voices: each bot has its own voice, chosen with a Preview button in the bot editor. The voice downloads on first use.
 - Turn pace: Patient, Balanced or Quick sets how long the prospect waits after you pause. A small Smart-Turn model (optional download) catches finished thoughts. A prospect line you cut off shows a trailing "…" in the transcript and in post-call moments.
@@ -130,22 +178,6 @@ Cue hears two channels: you (the microphone) and the prospect (a screen share). 
 | Window | No | Chrome offers no window audio on any platform. Share the call tab instead. |
 
 Firefox and Safari have no tab capture, so only the microphone is available there.
-
-## Not yet verified in a browser
-
-Covered by unit tests only, not yet run end to end in a real browser:
-
-- Smart-Turn worker runtime load and reply latency
-- Playback-synced text reveal
-- Whisper end to end (WebGPU and WASM)
-- Bot voice download on first use
-
-## Privacy
-
-- No Cue server exists. Nothing is uploaded to one.
-- Audio is processed on your device. Transcripts and call history live in IndexedDB.
-- Your API key is encrypted with WebCrypto before it is stored and is sent only to the provider you chose, directly from your browser.
-- The transcript text and document excerpts needed for a cue are sent to that provider. Settings > Privacy deletes everything stored locally.
 
 ## Licenses
 
