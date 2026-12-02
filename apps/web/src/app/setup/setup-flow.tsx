@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useEffect, useRef } from "react"
 import { AiConnectionForm } from "@/components/ai-connection-form"
+import { flagWelcome } from "@/components/how-cue-works"
 import { ModelsCard } from "@/components/models-card"
 import { StepProgress } from "@/components/step-progress"
 import { useCapabilities } from "@/lib/services"
@@ -45,8 +46,8 @@ export function SetupFlow() {
   return (
     <div className="@container mx-auto flex w-full max-w-2xl flex-col gap-fluid-8 px-fluid-6 py-fluid-8">
       <div className="flex flex-col gap-fluid-3">
-        <Link href="/live?mode=practice&bot=cue-coach" className="inline-flex min-h-11 items-center self-end rounded-md text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-          Skip setup, start practicing
+        <Link href="/" className="inline-flex min-h-11 items-center self-end rounded-md text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          Skip setup
         </Link>
         <StepProgress step={step} total={STEPS.length} />
       </div>
@@ -76,14 +77,9 @@ export function SetupFlow() {
         )}
         <div className="flex flex-col-reverse gap-fluid-2 @md:ml-auto @md:flex-row">
           {last ? (
-            <>
-              <Button variant="ghost" size="lg" render={<Link href="/live?mode=practice" />}>
-                Try a practice call
-              </Button>
-              <Button size="lg" render={<Link href="/live?mode=live" />}>
-                Start live call
-              </Button>
-            </>
+            <Button size="lg" render={<Link href="/" onClick={flagWelcome} />}>
+              Finish setup
+            </Button>
           ) : (
             <Button size="lg" render={<Link href={stepHref(step + 1)} />}>
               Continue
