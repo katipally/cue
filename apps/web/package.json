@@ -1,0 +1,31 @@
+{
+  "name": "@cue/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node ../../scripts/copy-speech-assets.mjs",
+    "dev": "next dev",
+    "prebuild": "node ../../scripts/copy-speech-assets.mjs",
+    "build": "next build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cue/core": "workspace:*",
+    "@cue/shared": "workspace:*",
+    "@cue/ui": "workspace:*",
+    "lucide-react": "^1.85.0",
+    "next": "^16.4.6",
+    "next-themes": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
+  }
+}
